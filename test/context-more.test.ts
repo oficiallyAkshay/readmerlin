@@ -1,22 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gather } from "../src/context/index.js";
 import { toMarkdown } from "../src/context/markdown.js";
 import { splitFrontmatter, headingsOf, firstParagraph } from "../src/context/frontmatter.js";
 import { remoteOf } from "../src/context/git.js";
-import { walk, readMarketplace, readMcp, readHooks, readWorkflows, readLicense, readPlugin, readPackages, readNamedDocs, detectHosts, installLines, readCompare, readWorksWith } from "../src/context/readers.js";
+import { walk, readMarketplace, readMcp, readHooks, readWorkflows, readLicense, readPlugin, readPackages, readNamedDocs, detectHosts, installLines } from "../src/context/readers.js";
 
-function repo(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), "readmerlin-ctxmore-"));
-  for (const [rel, body] of Object.entries(files)) {
-    mkdirSync(join(root, rel, ".."), { recursive: true });
-    writeFileSync(join(root, rel), body);
-  }
-  return root;
-}
+import { plainRepo as repo } from "./repo.js";
 
 describe("frontmatter", () => {
   it("turns a yaml date into its ISO string and plains an array", () => {
@@ -186,11 +179,10 @@ describe("installLines: pypi, crates, gems and a marketplace with no plugin name
   });
 });
 
-describe("readCompare and readWorksWith with invalid JSON", () => {
-  it("return undefined instead of throwing on a broken readmerlin.json", () => {
+describe("gather with an invalid readmerlin.json", () => {
+  it("names the broken file, the same way check does, instead of reading it as empty", async () => {
     const root = repo({ "readmerlin.json": "{not json" });
-    expect(readCompare(root)).toBeUndefined();
-    expect(readWorksWith(root)).toBeUndefined();
+    await expect(gather(root)).rejects.toThrow(/Config is not valid JSON:/);
   });
 });
 

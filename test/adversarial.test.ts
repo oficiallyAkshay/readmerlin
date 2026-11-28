@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check } from "../src/check/index.js";
 import { gather } from "../src/context/index.js";
@@ -20,24 +18,9 @@ const COVERAGE_ON = Boolean(
 // fire before this assertion gets to run.
 const HUGE_README_BUDGET_MS = COVERAGE_ON ? 20000 : 5000;
 
-const HERO = `<h1 align="center">🧾 tidy</h1>\n\n<p align="center"><b>Receipts in, claim out.</b><br>One week of receipts becomes one claim.</p>\n\n<p align="center"><a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-2f6f4e?logo=opensourceinitiative"></a></p>\n\n<p align="center"><img alt="Receipts flow into one claim" src="assets/readme/hero.svg" width="900"></p>\n\n<p align="center"><b><a href="examples/claim.pdf">See the example claim</a></b></p>\n\nAdd the tidy skill to your agent, then hand it the week.\n`;
-const QUICK = `## Features\n\n- 🧾 **Every receipt found.** The inbox is searched for the trip window only.\n`;
-const AGENTS = `## Callouts\n\n- It reads the inbox your agent can already read.\n`;
+import { AGENTS, HERO, QUICK, repo, run } from "./repo.js";
 
-function repo(readme: string, files: Record<string, string> = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-adv-"));
-  for (const [rel, content] of Object.entries({ "assets/readme/hero.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><style>text{font-family:system-ui}</style><rect x="0" y="0" width="100" height="40"/><text x="4" y="20" font-size="12">Hi</text></svg>', "assets/readme/hero.hero.json": "{}", "examples/claim.pdf": "%PDF", LICENSE: "MIT License", ...files })) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
-  writeFileSync(join(dir, "README.md"), readme);
-  return dir;
-}
-
-const ids = async (dir: string, level?: "fail" | "warn") => {
-  const r = await check(join(dir, "README.md"), { format: "json", links: false });
-  return r.findings.filter((f) => !level || f.level === level).map((f) => f.id);
-};
+const ids = async (dir: string, level?: "fail" | "warn") => (await run(dir)).findings.filter((f) => !level || f.level === level).map((f) => f.id);
 
 describe("a clean README passes", () => {
   it("has zero fails", async () => {

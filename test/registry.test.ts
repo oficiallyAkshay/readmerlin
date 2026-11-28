@@ -1,19 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readPackages } from "../src/context/readers.js";
 import { check } from "../src/check/index.js";
 import { runInitWorkflow } from "../src/commands/init-workflow.js";
-
-function dir(files: Record<string, string>): string {
-  const d = mkdtempSync(join(tmpdir(), "rm-reg-"));
-  for (const [rel, c] of Object.entries(files)) {
-    mkdirSync(join(d, rel, ".."), { recursive: true });
-    writeFileSync(join(d, rel), c);
-  }
-  return d;
-}
+import { plainRepo as dir } from "./repo.js";
 
 describe("published packages", () => {
   it("sees a publishable package.json and a built pyproject, not tooling files", () => {
@@ -140,6 +131,41 @@ describe("published packages", () => {
     await runInitWorkflow(d, { clones: true, fetch: (async () => { throw new Error("offline"); }) as typeof fetch });
     expect(readFileSync(join(d, ".github/workflows/clonometer.yml"), "utf8")).toContain("clonometer@<sha>   # vX.Y.Z, replace before pushing");
     expect(readFileSync(join(d, ".github/workflows/readme-check.yml"), "utf8")).toContain("readmerlin@<sha>   # vX.Y.Z, replace before pushing");
+  });
+  it("gives each GitHub request its own time limit, so a first lookup that timed out does not cut its fallback short", async () => {
+    const d = dir({});
+    const sha = "9".repeat(40);
+    const limits = new Map<AbortSignal, AbortController>();
+    const spy = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const c = new AbortController();
+      limits.set(c.signal, c);
+      return c.signal;
+    });
+    const timedOut = () => new DOMException("The operation timed out.", "TimeoutError");
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      const signal = init?.signal as AbortSignal;
+      if (signal.aborted) throw timedOut();
+      // The first lookup of each pair hangs until its own time limit ends it.
+      if (url.includes("/releases/latest") || url.includes("/commits/")) {
+        limits.get(signal)?.abort();
+        throw timedOut();
+      }
+      if (url.includes("/tags")) return new Response(JSON.stringify([{ name: "v7.0.0" }]));
+      return new Response(`001e# service=git-upload-pack\n0000${sha} refs/tags/v7.0.0\n0000`);
+    }) as unknown as typeof fetch;
+    try {
+      await runInitWorkflow(d, { fetch: fetchFn });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(readFileSync(join(d, ".github/workflows/readme-check.yml"), "utf8")).toContain(`oficiallyAkshay/readmerlin@${sha}   # v7.0.0`);
+  });
+  it("judges the README only, so a docs page in a repo with a package gets no registry badge warning", async () => {
+    const d = dir({ "package.json": JSON.stringify({ name: "thing", main: "i.js" }), "README.md": "# t\n\n**b**\n\nc\n\n## s\n\n- x\n", "docs/guide.md": "## Guide\n\nA plain sentence.\n" });
+    mkdirSync(join(d, ".git"));
+    const r = await check(join(d, "docs/guide.md"), { format: "json", links: false });
+    expect(r.ran).not.toContain("badges/registry-present");
+    expect(r.findings.map((x) => x.id)).not.toContain("badges/registry-present");
   });
   it("leaves the placeholder when a resolved tag's commit lookup throws on both the API and the ref listing", async () => {
     const d = dir({});

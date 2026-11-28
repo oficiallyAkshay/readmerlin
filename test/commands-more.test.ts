@@ -7,14 +7,7 @@ import { runCheck, expandPages } from "../src/commands/check.js";
 import { runInitWorkflow } from "../src/commands/init-workflow.js";
 import { newer, updateNotice } from "../src/commands/update-notice.js";
 
-function repo(files: Record<string, string> = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-cmd-"));
-  for (const [rel, content] of Object.entries(files)) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
-  return dir;
-}
+import { plainRepo as repo } from "./repo.js";
 
 describe("runCheck", () => {
   it("writes a formatted report to stdout and returns 1 when a file fails", async () => {
@@ -49,6 +42,27 @@ describe("runCheck", () => {
     } finally {
       process.chdir(cwd);
       spy.mockRestore();
+    }
+  });
+
+  it("fails a --pages run that finds no page to check, instead of passing with nothing checked", async () => {
+    const dir = repo({ "notes.txt": "x\n" });
+    mkdirSync(join(dir, ".git"));
+    const errors: string[] = [];
+    const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const err = vi.spyOn(process.stderr, "write").mockImplementation((s: unknown) => {
+      errors.push(String(s));
+      return true;
+    });
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      expect(await runCheck([], { format: "text", links: false, pages: true })).toBe(1);
+      expect(errors.join("")).toMatch(/No page to check/);
+    } finally {
+      process.chdir(cwd);
+      out.mockRestore();
+      err.mockRestore();
     }
   });
 

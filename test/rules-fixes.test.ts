@@ -1,35 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { check } from "../src/check/index.js";
 import { format } from "../src/check/format.js";
 
 // Review fixes, one small case each, so a defect cannot come back.
 
-const HERO = `<h1 align="center">🧾 tidy</h1>\n\n<p align="center"><b>Receipts in, claim out.</b><br>One week of receipts becomes one claim.</p>\n\n<p align="center"><a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-2f6f4e?logo=opensourceinitiative"></a></p>\n\n<p align="center"><img alt="Receipts flow into one claim" src="assets/readme/hero.svg" width="900"></p>\n\n<p align="center"><b><a href="examples/claim.pdf">See the example claim</a></b></p>\n\nAdd the tidy skill to your agent, then hand it the week.\n`;
+import { AGENTS, HERO, QUICK, SVG, findingsFor as of, idsOf as ids, repo, run } from "./repo.js";
+
 const BARE = HERO.replace("Add the tidy skill to your agent, then hand it the week.", "Hand it the week.");
-const QUICK = `## Features\n\n- 🧾 **Every receipt found.** The inbox is searched for the trip window only.\n`;
-const AGENTS = `## Callouts\n\n- It reads the inbox your agent can already read.\n`;
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><style>text{font-family:system-ui}</style><rect x="0" y="0" width="100" height="40"/><text x="4" y="20" font-size="12">Hi</text></svg>';
 const badge = (src: string, href = "LICENSE") => `<a href="${href}"><img alt="x" src="${src}"></a>`;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
-
-function repo(readme: string, files: Record<string, string> = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-fix-"));
-  for (const [rel, content] of Object.entries({ "assets/readme/hero.svg": SVG, "assets/readme/hero.hero.json": "{}", "examples/claim.pdf": "%PDF", LICENSE: "MIT License", ...files })) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
-  writeFileSync(join(dir, "README.md"), readme);
-  return dir;
-}
-
-const run = (dir: string, file = "README.md") => check(join(dir, file), { format: "json", links: false });
-const ids = async (dir: string) => (await run(dir)).findings.map((f) => f.id);
-const of = async (dir: string, id: string) => (await run(dir)).findings.filter((f) => f.id === id);
 
 describe("badges", () => {
   it("sees an html badge inside a markdown link as linked, not as a raw URL", async () => {
@@ -91,7 +74,7 @@ describe("links", () => {
   });
   it("resolves relative links from the README's folder, root-relative links and the config from the git root", async () => {
     const dir = repo("", { ".git": "gitdir: elsewhere", "sub/README.md": "# t\n\n**b**\n\nc — d\n\n## s\n\n- [a](../LICENSE) [b](/LICENSE) [c](../../LICENSE) [d](README.md)\n", "readmerlin.json": JSON.stringify({ rules: { "prose/plain-punctuation": "off" } }) });
-    const r = await run(dir, "sub/README.md");
+    const r = await check(join(dir, "sub/README.md"), { format: "json", links: false });
     expect(r.findings.filter((f) => f.id === "links/relative").map((f) => f.message)).toEqual(["Link points outside the repo: ../../LICENSE"]);
     expect(r.ran).not.toContain("prose/plain-punctuation");
   });
