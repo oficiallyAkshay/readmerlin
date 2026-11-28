@@ -15,9 +15,10 @@ const TAG_RE = /^v\d+\.\d+\.\d+$/;
 
 /** The tag of a repo's latest release, so a workflow's version comment names a real, verifiable tag. Falls back to the highest v* tag when the repo has no release. */
 async function latestTag(repo: string, fetchFn: typeof fetch): Promise<string | undefined> {
-  const opts = { headers: { accept: "application/vnd.github+json", "user-agent": "readmerlin" }, signal: AbortSignal.timeout(8000) };
+  // Each request gets its own time limit, so a first one that hangs does not cut the second short.
+  const opts = () => ({ headers: { accept: "application/vnd.github+json", "user-agent": "readmerlin" }, signal: AbortSignal.timeout(8000) });
   try {
-    const res = await fetchFn(`https://api.github.com/repos/${repo}/releases/latest`, opts);
+    const res = await fetchFn(`https://api.github.com/repos/${repo}/releases/latest`, opts());
     if (res.ok) {
       const tag = ((await res.json()) as { tag_name?: unknown }).tag_name;
       if (typeof tag === "string" && TAG_RE.test(tag)) return tag;
@@ -26,7 +27,7 @@ async function latestTag(repo: string, fetchFn: typeof fetch): Promise<string | 
     /* the tag list below is the second try */
   }
   try {
-    const res = await fetchFn(`https://api.github.com/repos/${repo}/tags`, opts);
+    const res = await fetchFn(`https://api.github.com/repos/${repo}/tags`, opts());
     if (!res.ok) return undefined;
     const tags = (await res.json()) as Array<{ name?: unknown }>;
     const versions = tags.map((t) => t.name).filter((n): n is string => typeof n === "string" && TAG_RE.test(n));
@@ -38,16 +39,16 @@ async function latestTag(repo: string, fetchFn: typeof fetch): Promise<string | 
 
 /** The commit a tag points at, dereferencing an annotated tag to its commit, so a workflow pins a sha and never a moving ref. Asks the API first, then git's own ref listing, which needs no credential and has no hourly limit. */
 async function tagSha(repo: string, tag: string, fetchFn: typeof fetch): Promise<string | undefined> {
-  const opts = { headers: { accept: "application/vnd.github.sha", "user-agent": "readmerlin" }, signal: AbortSignal.timeout(8000) };
+  const opts = () => ({ headers: { accept: "application/vnd.github.sha", "user-agent": "readmerlin" }, signal: AbortSignal.timeout(8000) });
   try {
-    const res = await fetchFn(`https://api.github.com/repos/${repo}/commits/${tag}`, opts);
+    const res = await fetchFn(`https://api.github.com/repos/${repo}/commits/${tag}`, opts());
     const sha = res.ok ? (await res.text()).trim() : "";
     if (/^[0-9a-f]{40}$/.test(sha)) return sha;
   } catch {
     /* the ref listing below is the second try */
   }
   try {
-    const res = await fetchFn(`https://github.com/${repo}.git/info/refs?service=git-upload-pack`, opts);
+    const res = await fetchFn(`https://github.com/${repo}.git/info/refs?service=git-upload-pack`, opts());
     const text = res.ok ? await res.text() : "";
     // An annotated tag advertises both its own object and a peeled `^{}` line for the commit it wraps;
     // a lightweight tag only ever has the direct line, which already names a commit.

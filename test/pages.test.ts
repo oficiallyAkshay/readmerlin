@@ -6,18 +6,15 @@ import { join, resolve } from "node:path";
 import { check } from "../src/check/index.js";
 import { format, formatResults } from "../src/check/format.js";
 import { expandPages } from "../src/commands/check.js";
+import { plainRepo } from "./repo.js";
 
 const SCRIPT = resolve(__dirname, "../skills/readmerlin/scripts/readmerlin.mjs");
 const REPO_ROOT = resolve(__dirname, "..");
 
 /** A synthetic repo: a real .git marker at its root, so gitRoot and expandPages find it, plus whatever files are given. */
 function repo(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-pages-"));
+  const dir = plainRepo(files);
   mkdirSync(join(dir, ".git"));
-  for (const [rel, content] of Object.entries(files)) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
   return dir;
 }
 
@@ -98,6 +95,11 @@ describe("expandPages", () => {
     });
     const { files } = expandPages(dir);
     expect(files).toEqual([join(dir, "README.md"), join(dir, ".github/CONTRIBUTING.md"), join(dir, "docs/guide.md"), join(dir, "docs/nested/reference.md")]);
+  });
+
+  it("finds a readme whose name is not exactly README.md", () => {
+    const dir = repo({ "readme.md": "# t\n" });
+    expect(expandPages(dir).files).toEqual([join(dir, "readme.md")]);
   });
 
   it("adds AGENTS.md right after README.md when the repo has one", () => {

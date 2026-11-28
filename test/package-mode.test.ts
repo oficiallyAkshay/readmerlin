@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check } from "../src/check/index.js";
+import { plainRepo } from "./repo.js";
 
 // Package mode: one install line and one example of the package's own command pass by exact shape; everything else fails.
 
@@ -10,16 +9,10 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><rect 
 const readme = (blocks: string) => `# wandr\n\n**Walks a tree.**\n\nOne plain sentence.\n\n## Features\n\n- It walks.\n\n${blocks}\n`;
 
 function pkg(blocks: string, opts: { packageMode?: boolean; manifest?: string | null; files?: Record<string, string> } = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-pkg-"));
   const files: Record<string, string> = { LICENSE: "MIT", "assets/hero.svg": SVG, ...opts.files };
   if (opts.manifest !== null) files["package.json"] = opts.manifest ?? JSON.stringify({ name: "wandr", bin: { wandr: "cli.js", "wandr-tool": "x.js" } });
   if (opts.packageMode) files["readmerlin.json"] = JSON.stringify({ packageMode: true });
-  for (const [rel, content] of Object.entries(files)) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
-  writeFileSync(join(dir, "README.md"), readme(blocks));
-  return dir;
+  return plainRepo({ ...files, "README.md": readme(blocks) });
 }
 
 const fence = (...lines: string[]) => "```bash\n" + lines.join("\n") + "\n```";

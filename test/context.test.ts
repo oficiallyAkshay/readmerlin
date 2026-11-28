@@ -48,18 +48,9 @@ describe("context", () => {
   });
 });
 
-import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-
-function repo(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), "readmerlin-ctx-"));
-  for (const [rel, body] of Object.entries(files)) {
-    mkdirSync(join(root, rel, ".."), { recursive: true });
-    writeFileSync(join(root, rel), body);
-  }
-  return root;
-}
+import { plainRepo as repo } from "./repo.js";
 
 describe("context on odd repos", () => {
   it("skips a null MCP server entry instead of crashing", async () => {
