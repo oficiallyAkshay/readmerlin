@@ -31,7 +31,7 @@ This repo's own `.github/workflows/ci.yml` runs a `checks` job that runs the sam
 
 Three more workflows run outside that gate, so a finding in any of them is triaged, not a merge blocker. `.github/workflows/dependency-review.yml` scans a pull request's manifest changes for known-vulnerable packages, dev dependencies included, and comments on the pull request if it finds one. `.github/workflows/audit.yml` runs `npm audit --audit-level=low` weekly and on any pull request that touches `package-lock.json`. `.github/workflows/dependabot-auto-merge.yml` arms auto-merge on every Dependabot pull request, since coverage is enforced at 100 percent and every action is SHA-pinned; the branch ruleset's required `ci` check still has to pass before GitHub merges anything.
 
-Dependabot, configured in `.github/dependabot.yml`, opens weekly pull requests for GitHub Actions and for npm dependencies so the workflow pins and dev tooling do not go stale.
+Dependabot, configured in `.github/dependabot.yml`, opens weekly pull requests for GitHub Actions and for npm dependencies so the workflow pins and dev tooling do not go stale. `.github/workflows/rebuild-script.yml` rebuilds the script the skill carries on each Dependabot pull request that touches `package.json` or `package-lock.json`: a `build` job with read-only access runs npm and hands on only the built script, and a `commit` job, which runs no npm or node, commits it to the Dependabot branch when it differs and starts `ci` there by hand (`ci` takes `workflow_dispatch` for this), since a push made with the workflow's own token starts no run.
 
 ## Badge recipes
 
