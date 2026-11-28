@@ -355,7 +355,7 @@ CONTRIBUTING, under the .github folder: commands, settings, workflows, badge rec
 
 Docs: guides, one per workflow; reference, one page per command with its flags and settings; the rule ids and levels; examples; benchmarks or evals, when the repo has any; and a changelog.
 
-\`check --pages\` holds AGENTS.md, CONTRIBUTING and every docs page to links, badges, privacy and plain punctuation, never to the README's section shape.
+\`check --pages\` holds AGENTS.md, CONTRIBUTING and every docs page to links, badges, privacy, plain punctuation and images (each image exists and has alt text, each SVG is local, each SVG has a spec beside it), never to the README's section shape.
 
 ## Specs the check accepts beside an SVG
 

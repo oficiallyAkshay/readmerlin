@@ -4,7 +4,7 @@ The README, CONTRIBUTING and every docs page are held to the same check on every
 
 ## What runs
 
-This repo's own CI has two jobs that matter to the pages. One scans the full git history for secrets. The other runs the test suite on two Node versions, then runs a self check: the built script checking its own three pages with the pages flag on and the output written in the GitHub annotation format, so a broken link or a stray em dash shows up as an inline comment on the pull request. A third job gates on both: it only succeeds when every job it needs succeeded, and that gate job is the one check branch protection requires, so a red secrets scan or a red test run blocks the merge just as surely as a red check would.
+This repo's own CI has two jobs that matter to the pages. One scans the full git history for secrets. The other runs the test suite on two Node versions, then runs a self check: the built script checking its README, AGENTS.md, CONTRIBUTING and every docs page with the pages flag on and the output written in the GitHub annotation format, so a broken link or a stray em dash shows up as an inline comment on the pull request. A third job gates on both: it only succeeds when every job it needs succeeded, and that gate job is the one check branch protection requires, so a red secrets scan or a red test run blocks the merge just as surely as a red check would.
 
 ## What fails the build and what only warns
 

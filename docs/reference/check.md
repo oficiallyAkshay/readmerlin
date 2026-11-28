@@ -1,6 +1,6 @@
 # check
 
-Reads one or more markdown pages and reports every rule finding against each one. A page other than the README is judged only on the rules that opt into running on pages: links, badges, privacy and plain punctuation, never the README's section shape.
+Reads one or more markdown pages and reports every rule finding against each one. A page other than the README is judged only on the rules that opt into running on pages: links, badges, privacy, plain punctuation and three image rules, never the README's section shape.
 
 ## Arguments
 
@@ -18,7 +18,7 @@ An external link that answers 401, 403, 405, 429 or 999 gets a warning, not a fa
 
 ## Output formats
 
-`text` prints each finding's line number, level, message and rule id, its repair line when it has one, and a summary line per file. When a single file is checked in text format with links on, a line about a newer readmerlin version is appended if one is out. `github` prints the same findings as `::error` or `::warning` workflow commands, one per finding, plus a `::notice` summary, so a pull request shows them as inline annotations. `json` prints the full result object for one file, or an array of them for several.
+`text` prints each finding's line number, level, message and rule id, its repair line when it has one, and a summary line per file. In text format with links on, however many files are checked, a line about a newer readmerlin version is appended if one is out. `github` prints the same findings as `::error` or `::warning` workflow commands, one per finding, plus a `::notice` summary, so a pull request shows them as inline annotations. `json` prints the full result object for one file, or an array of them for several.
 
 ## Example
 

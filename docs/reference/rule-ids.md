@@ -59,9 +59,9 @@ The table below is the same one the rules command prints: every rule readmerlin 
 | privacy/hosts-through-badges | fail | Host install notes are reached through the host badges |
 | links/relative | fail | Every relative link resolves to a file and every anchor to a heading |
 | links/reader-can-act | fail | Every link goes to something the reader acts on; YAML files are described in CONTRIBUTING |
-| links/external | fail | Every external link answers; a host that refuses an automated request (401, 403, 405, 429, 999) warns instead of failing |
+| links/external | fail | Every external link answers, or the host's refusal to an automated request is a warning |
 | badges/registry-present | warn | A published package carries its registry version and downloads badges; a repo with no package carries its clone count; each host in worksWith has its badge |
 
 A level is set per rule id under the `rules` key of readmerlin.json, for example setting `prose/sentence-case` to `off`, and any id left out keeps the level shown above.
 
-Twenty of these rules also run on CONTRIBUTING and every docs page, since a page other than the README is judged on links, badges, privacy and plain punctuation, never on the README's section shape: links/relative, links/reader-can-act, links/external, prose/plain-punctuation, badges/linked, badges/logo-present, badges/logo-renders, badges/ci-matches-remote, badges/carry-facts, badges/live-status, badges/count-source, badges/row-length, badges/claims-backed, badges/registry-present, visuals/images-exist, visuals/svg-local, visuals/spec-beside, privacy/denylist-clear, privacy/personal-data-clear and privacy/hosts-through-badges.
+Twenty of these rules also run on AGENTS.md, CONTRIBUTING and every docs page, since a page other than the README is judged on links, badges, privacy, plain punctuation and three image rules, never on the README's section shape: links/relative, links/reader-can-act, links/external, prose/plain-punctuation, badges/linked, badges/logo-present, badges/logo-renders, badges/ci-matches-remote, badges/carry-facts, badges/live-status, badges/count-source, badges/row-length, badges/claims-backed, badges/registry-present, visuals/images-exist, visuals/svg-local, visuals/spec-beside, privacy/denylist-clear, privacy/personal-data-clear and privacy/hosts-through-badges.
