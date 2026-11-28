@@ -63,6 +63,10 @@ jobs:
       contents: read
       # Codecov uploads with an OIDC token rather than a repository secret.
       id-token: write
+    # Node 20 is the oldest release the shipped script promises, but the
+    # locked tsup and vitest support only Node 22 and newer. So the Node 20
+    # leg installs nothing and runs only the self check on the committed
+    # script, and the toolchain runs on the Node 22 leg alone.
     strategy:
       matrix:
         node: [20, 22]
@@ -73,10 +77,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build
-      - run: npm test
+      - if: matrix.node == 22
+        run: npm ci
+      - if: matrix.node == 22
+        run: npm run typecheck
+      - if: matrix.node == 22
+        run: npm run build
+      - if: matrix.node == 22
+        run: npm test
 
       # One report per run, so only the newest leg uploads. The upload is
       # tokenless: it authenticates with the job's OIDC identity, which
