@@ -1,6 +1,6 @@
 # Settings
 
-Every key readmerlin.json accepts, described by readmerlin.schema.json and applied by the config loader. A repo with no readmerlin.json gets every default below; a repo's own file only needs to name the keys it wants to change.
+Every key readmerlin.json accepts, described by readmerlin.schema.json and applied by the config loader. A repo with no readmerlin.json gets every default below; a repo's own file only needs to name the keys it wants to change. Check and context read the file through the same loader, so a `worksWith` or `compare` list keeps only its text items in both.
 
 | Key | Default | Meaning |
 |---|---|---|

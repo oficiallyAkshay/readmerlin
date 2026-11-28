@@ -12,6 +12,8 @@ export default defineConfig({
     include: ["test/**/*.test.ts"],
     coverage: {
       provider: "v8",
+      // Every source file counts toward the bar, including one no test imports.
+      include: ["src/**/*.ts"],
       reporter: ["text", "lcov"],
       thresholds: {
         statements: 100,

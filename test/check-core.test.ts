@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check } from "../src/check/index.js";
 import { format, formatResults } from "../src/check/format.js";
@@ -8,14 +6,7 @@ import { loadConfig, DEFAULT_CONFIG } from "../src/check/config.js";
 import { parseDoc } from "../src/check/doc.js";
 import { decodeEntities, localPath, collectImages, collectLinks, attr, safeDecode, isBadge } from "../src/check/util.js";
 
-function repo(files: Record<string, string> = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-core-"));
-  for (const [rel, content] of Object.entries(files)) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
-  return dir;
-}
+import { plainRepo as repo } from "./repo.js";
 
 describe("loadConfig", () => {
   it("throws when an explicit config path does not exist", () => {
@@ -30,6 +21,18 @@ describe("loadConfig", () => {
     const dir = repo({ "readmerlin.json": JSON.stringify({ rules: { "a/b": "warn", "c/d": "fail", "e/f": "off", "g/h": "bogus" } }) });
     const cfg = loadConfig(undefined, dir);
     expect(cfg.rules).toEqual({ "a/b": "warn", "c/d": "fail", "e/f": "off" });
+  });
+  it("keeps worksWith and compare only in their documented shapes", () => {
+    const listed = repo({ "readmerlin.json": JSON.stringify({ worksWith: ["Claude Code", 3], compare: { repos: "acme/x", rows: ["Output", 5] } }) });
+    expect(loadConfig(undefined, listed).worksWith).toEqual(["Claude Code"]);
+    expect(loadConfig(undefined, listed).compare).toEqual({ repos: [], rows: ["Output"] });
+    const bare = repo({ "readmerlin.json": JSON.stringify({ worksWith: "Claude Code", compare: null }) });
+    expect(loadConfig(undefined, bare).worksWith).toBeUndefined();
+    expect(loadConfig(undefined, bare).compare).toBeUndefined();
+  });
+  it("lets check read a README whose worksWith is not a list, instead of throwing", async () => {
+    const dir = repo({ "readmerlin.json": JSON.stringify({ worksWith: "Claude Code" }), "README.md": "# t\n\nHello.\n" });
+    await expect(check(join(dir, "README.md"), { format: "json", links: false })).resolves.toHaveProperty("findings");
   });
   it("falls back to the default config when the file at cwd is missing, with no explicit path given", () => {
     const dir = repo();

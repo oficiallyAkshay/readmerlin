@@ -1,46 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check } from "../src/check/index.js";
 import { gather } from "../src/context/index.js";
 import { toMarkdown } from "../src/context/markdown.js";
-import { readPlugin, readSkills, readNamedDocs, readReadme, installLines, readPackages, readCompare } from "../src/context/readers.js";
+import { readPlugin, readSkills, readNamedDocs, readReadme, installLines, readPackages } from "../src/context/readers.js";
 
-const HERO = `<h1 align="center">🧾 tidy</h1>\n\n<p align="center"><b>Receipts in, claim out.</b><br>One week of receipts becomes one claim.</p>\n\n<p align="center"><a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-2f6f4e?logo=opensourceinitiative"></a></p>\n\n<p align="center"><img alt="Receipts flow into one claim" src="assets/readme/hero.svg" width="900"></p>\n\n<p align="center"><b><a href="examples/claim.pdf">See the example claim</a></b></p>\n\nAdd the tidy skill to your agent, then hand it the week.\n`;
-const QUICK = `## Features\n\n- 🧾 **Every receipt found.** The inbox is searched for the trip window only.\n`;
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><style>text{font-family:system-ui}</style><rect x="0" y="0" width="100" height="40"/><text x="4" y="20" font-size="12">Hi</text></svg>';
-
-function repo(readme: string, files: Record<string, string> = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-final-"));
-  for (const [rel, content] of Object.entries({ "assets/readme/hero.svg": SVG, "assets/readme/hero.hero.json": "{}", "examples/claim.pdf": "%PDF", LICENSE: "MIT License", ...files })) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
-  writeFileSync(join(dir, "README.md"), readme);
-  return dir;
-}
-
-function gitRepo(readme: string, files: Record<string, string> = {}, remote = "https://github.com/owner/tidy.git"): string {
-  const dir = repo(readme, files);
-  execFileSync("git", ["init", "-q", dir]);
-  execFileSync("git", ["-C", dir, "remote", "add", "origin", remote]);
-  return dir;
-}
-
-function bareRepo(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), "readmerlin-final-"));
-  for (const [rel, body] of Object.entries(files)) {
-    mkdirSync(join(root, rel, ".."), { recursive: true });
-    writeFileSync(join(root, rel), body);
-  }
-  return root;
-}
-
-const run = (dir: string, opts: { links?: boolean; exec?: boolean } = {}) => check(join(dir, "README.md"), { format: "json", links: opts.links ?? false, exec: opts.exec, repoRoot: dir });
-const idsOf = async (dir: string, opts?: { links?: boolean }) => (await run(dir, opts)).findings.map((f) => f.id);
-const findingsFor = async (dir: string, id: string, opts?: { links?: boolean }) => (await run(dir, opts)).findings.filter((f) => f.id === id);
+import { HERO, QUICK, SVG, findingsFor, gitRepo, idsOf, plainRepo as bareRepo, repo, run } from "./repo.js";
 
 describe("util: image and link edge cases through collectImages/collectLinks", () => {
   it("skips a reference-style image and link with no matching definition", async () => {
@@ -239,9 +207,9 @@ describe("context readers: a marketplace.json shaped as an array, non-object met
     const lines = installLines({}, { path: "p", name: "tidy", commands: [], agents: [], skills: [] }, [], { name: "my-market" });
     expect(lines).toContain("/plugin install tidy@my-market");
   });
-  it("readCompare treats a non-array repos or rows field as empty instead of throwing", () => {
+  it("gather treats a non-array compare repos or rows field as empty instead of throwing", async () => {
     const dir = bareRepo({ "readmerlin.json": JSON.stringify({ compare: { repos: "not-an-array", rows: 5 } }) });
-    expect(readCompare(dir)).toEqual({ repos: [], rows: [] });
+    expect((await gather(dir)).compare).toEqual({ repos: [], rows: [] });
   });
 });
 

@@ -12,7 +12,7 @@ Gathers what a repo offers before an agent drafts anything: its git remote, its 
 
 ## Exit codes
 
-0 always. An empty or minimal repo simply prints empty or short sections rather than failing.
+0 for any repo it can read. An empty or minimal repo simply prints empty or short sections rather than failing. 2 when the repo's readmerlin.json is not valid JSON, the same error check gives.
 
 ## Output formats
 

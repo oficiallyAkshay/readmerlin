@@ -22,12 +22,13 @@ function collectMd(dir: string): string[] {
   return out;
 }
 
-/** README.md, AGENTS.md when present, .github/CONTRIBUTING.md (or CONTRIBUTING.md), and every docs page, each one that exists, relative to the nearest repo root. */
+/** The README in any letter case, AGENTS.md when present, .github/CONTRIBUTING.md (or CONTRIBUTING.md), and every docs page, each one that exists, relative to the nearest repo root. */
 export function expandPages(cwd: string): { files: string[]; root: string } {
   const root = gitRoot(resolve(cwd)) ?? resolve(cwd);
   const files: string[] = [];
-  const readme = join(root, "README.md");
-  if (existsSync(readme)) files.push(readme);
+  // Sorted, so README.md wins over readme.md where a case-sensitive disk holds both.
+  const readme = readdirSync(root).sort().find((n) => /^readme\.md$/i.test(n));
+  if (readme) files.push(join(root, readme));
   const agents = join(root, "AGENTS.md");
   if (existsSync(agents)) files.push(agents);
   const ghContributing = join(root, ".github", "CONTRIBUTING.md");
@@ -46,6 +47,10 @@ export async function runCheck(files: string[], opts: RunCheckOptions): Promise<
     const expanded = expandPages(process.cwd());
     list = expanded.files;
     repoRoot ??= expanded.root;
+    if (list.length === 0) {
+      process.stderr.write(`No page to check under ${expanded.root}: no README, AGENTS.md, CONTRIBUTING or docs page.\n`);
+      return 1;
+    }
   }
   const results: CheckResult[] = [];
   // Reports name a file the way a person wrote it, relative to where the command runs. The ||

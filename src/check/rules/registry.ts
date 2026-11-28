@@ -37,13 +37,13 @@ async function published(fetchFn: typeof fetch, registry: string, name: string):
 export const registryBadges: Rule = {
   id: "badges/registry-present",
   level: "warn",
-  pages: true,
   description: "A published package carries its registry version and downloads badges; a repo with no package carries its clone count; each host in worksWith has its badge",
   run: async ({ doc, config, links, fetch }) => {
     const out = [];
     const badges = collectImages(doc).filter((i) => i.badge).map((i) => i.src);
     // The manifest beside the README, or the repo's when the README's folder has none.
-    const packages = readPackages(doc.dir).length ? readPackages(doc.dir) : readPackages(doc.repoRoot);
+    const own = readPackages(doc.dir);
+    const packages = own.length ? own : readPackages(doc.repoRoot);
     for (const p of packages) {
       const re = PATTERNS[p.registry];
       // readPackages() only ever emits registry: "npm" | "pypi" | "crates" | "gems", the exact
@@ -62,14 +62,12 @@ export const registryBadges: Rule = {
         });
       }
     }
-    if (doc.kind === "readme") {
-      for (const host of (config.worksWith ?? []).filter((h) => BADGED_HOSTS().includes(h))) {
-        const want = hostBadgeSrc(host).split("?")[0].toLowerCase();
-        if (!badges.some((b) => b.split("?")[0].toLowerCase() === want)) out.push({ message: `No works-with badge for ${host}.`, line: 1, repair: "Carry the works-with row from `readmerlin context`, one badge per host, under the first badge row." });
-      }
+    for (const host of (config.worksWith ?? []).filter((h) => BADGED_HOSTS().includes(h))) {
+      const want = hostBadgeSrc(host).split("?")[0].toLowerCase();
+      if (!badges.some((b) => b.split("?")[0].toLowerCase() === want)) out.push({ message: `No works-with badge for ${host}.`, line: 1, repair: "Carry the works-with row from `readmerlin context`, one badge per host, under the first badge row." });
     }
     // No package means clones are the only count, so the README carries the clone badge from the first day.
-    if (doc.kind === "readme" && packages.length === 0 && !badges.some((b) => /\/badges\/clones\.json/.test(b))) {
+    if (packages.length === 0 && !badges.some((b) => /\/badges\/clones\.json/.test(b))) {
       const r = remoteOf(doc.repoRoot);
       if (r.host === "github.com" && r.owner && r.name) {
         out.push({ message: "The repo has no registry package, and the README carries no clone count.", line: 1, repair: `Add the clone badge from \`readmerlin context\`, linked to https://github.com/oficiallyAkshay/clonometer, and run \`readmerlin init-workflow --clones\` for its numbers.` });

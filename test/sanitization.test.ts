@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check } from "../src/check/index.js";
 import { parseDoc } from "../src/check/doc.js";
 import { collectLinks, slug } from "../src/check/util.js";
 import { readReadme } from "../src/context/readers.js";
@@ -14,32 +11,7 @@ import { stabilize } from "../src/text.js";
 // alert on the npm registry URL builder, and the 3 js/incomplete-url-substring-sanitization
 // alerts in test/rules-more2.test.ts.
 
-const HERO = `<h1 align="center">🧾 tidy</h1>\n\n<p align="center"><b>Receipts in, claim out.</b><br>One week of receipts becomes one claim.</p>\n\n<p align="center"><a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-2f6f4e?logo=opensourceinitiative"></a></p>\n\n<p align="center"><img alt="Receipts flow into one claim" src="assets/readme/hero.svg" width="900"></p>\n\n<p align="center"><b><a href="examples/claim.pdf">See the example claim</a></b></p>\n\nAdd the tidy skill to your agent, then hand it the week.\n`;
-const QUICK = `## Features\n\n- 🧾 **Every receipt found.** The inbox is searched for the trip window only.\n`;
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><style>text{font-family:system-ui}</style><rect x="0" y="0" width="100" height="40"/><text x="4" y="20" font-size="12">Hi</text></svg>';
-
-function repo(readme: string, files: Record<string, string> = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-san-"));
-  for (const [rel, content] of Object.entries({ "assets/readme/hero.svg": SVG, "assets/readme/hero.hero.json": "{}", "examples/claim.pdf": "%PDF", LICENSE: "MIT License", ...files })) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
-  writeFileSync(join(dir, "README.md"), readme);
-  return dir;
-}
-
-function plainRepo(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "rm-san-plain-"));
-  for (const [rel, content] of Object.entries(files)) {
-    mkdirSync(join(dir, rel, ".."), { recursive: true });
-    writeFileSync(join(dir, rel), content);
-  }
-  return dir;
-}
-
-const run = (dir: string, opts: { links?: boolean } = {}) => check(join(dir, "README.md"), { format: "json", links: opts.links ?? false });
-const idsOf = async (dir: string, opts?: { links?: boolean }) => (await run(dir, opts)).findings.map((f) => f.id);
-const findingsFor = async (dir: string, id: string, opts?: { links?: boolean }) => (await run(dir, opts)).findings.filter((f) => f.id === id);
+import { HERO, QUICK, findingsFor, idsOf, plainRepo, repo, run } from "./repo.js";
 
 describe("text: stabilize", () => {
   it("removes a match that a single replace pass leaves reformed by the characters it splices together", () => {

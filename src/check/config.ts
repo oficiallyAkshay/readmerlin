@@ -33,5 +33,9 @@ export function loadConfig(path: string | undefined, cwd: string): Config {
   for (const [k, v] of Object.entries(raw.rules ?? {})) {
     if (v === "off" || v === "warn" || v === "fail") rules[k] = v;
   }
-  return { ...DEFAULT_CONFIG, ...raw, rules, counts: raw.counts ?? {}, packageMode: raw.packageMode === true };
+  // A list of strings is the only shape the rules and the context read; anything else in it is dropped.
+  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const compare = raw.compare ? { repos: strings(raw.compare.repos), rows: strings(raw.compare.rows) } : undefined;
+  const worksWith = Array.isArray(raw.worksWith) ? strings(raw.worksWith) : undefined;
+  return { ...DEFAULT_CONFIG, ...raw, rules, counts: raw.counts ?? {}, packageMode: raw.packageMode === true, compare, worksWith };
 }
