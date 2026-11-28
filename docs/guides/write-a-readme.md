@@ -4,7 +4,7 @@ This is the order an agent works in once it has the skill, and what happens in t
 
 ## Gather what the repo offers
 
-The agent runs the context command against the repo root and reads what comes back: the git remote, the licence, every skill, plugin, MCP server, command, agent, hook and workflow file it found, the names of the tracked root files, whether an AGENTS.md already exists, and, when one already exists, the current README's title, tagline, word count, badges, images and headings. Nothing is read by walking the source tree by hand.
+The agent runs the context command against the repo root and reads what comes back: the git remote, the licence, every skill, plugin, MCP server, command, agent, hook and workflow file it found, the names of the files and folders at the root, whether an AGENTS.md already exists, and, when one already exists, the current README's title, tagline, word count, badges, images and headings. Nothing is read by walking the source tree by hand.
 
 ## Read the rules
 
@@ -20,7 +20,7 @@ The agent looks for one committed file the product actually produced, a quoted r
 
 ## Draw the hero
 
-The agent picks the layout that matches the product's own verb: a fan for many things gathered into one, a before and after for one thing made better, or pages for a repo that feeds several pages to different readers. It writes the spec as `<name>.hero.json` beside where the SVG will live, then renders it with the hero script that ships in this skill's own scripts folder, and looks at the result at full width and in dark theme before moving on.
+The agent picks the layout that matches the product's own verb: a fan for many things gathered into one, a before and after for one thing made better, or pages for a repo that feeds several pages to different readers. It writes the spec as `<name>.hero.json` beside where the SVG will live, then renders it with figurehead, a peer skill, since this skill carries no renderer of its own, and looks at the result at full width and in dark theme before moving on.
 
 ## Write the parts
 

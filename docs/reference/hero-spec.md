@@ -49,10 +49,12 @@ Every `icon` field names one of a fixed set built into the renderer: folder, spa
 This repo carries no renderer. figurehead, a peer skill (`npx skills add oficiallyAkshay/figurehead`), draws a `fan` or `before-after` spec:
 
 ```
-node <figurehead>/scripts/figurehead.mjs render assets/readme/hero.hero.json > assets/readme/hero.svg
+node <figurehead>/scripts/figurehead.mjs render <name>.hero.json
 ```
 
-This repo's own hero uses `pages`, which figurehead does not render yet; that spec has no working render command until figurehead adds the layout. That is tracked on figurehead's side, where the next renderer change makes layouts data-driven and adds `pages`, and this repo's own hero gets re-rendered through figurehead once it does.
+It prints the SVG. Check that it succeeded before you save the output beside the spec, since a shell redirect empties its target before the command runs.
+
+This repo's own hero uses `pages`, which figurehead does not render yet; that spec has no working render command until figurehead adds the layout, so leave `assets/readme/hero.svg` as it is. That is tracked on figurehead's side, where the next renderer change makes layouts data-driven and adds `pages`, and this repo's own hero gets re-rendered through figurehead once it does.
 
 ## How the drift test works
 
