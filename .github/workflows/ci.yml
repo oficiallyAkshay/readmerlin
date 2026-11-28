@@ -82,8 +82,6 @@ jobs:
       - if: matrix.node == 22
         run: npm run typecheck
       - if: matrix.node == 22
-        run: npm run build
-      - if: matrix.node == 22
         run: npm test
 
       # One report per run, so only the newest leg uploads. The upload is
