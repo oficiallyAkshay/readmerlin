@@ -1,0 +1,18 @@
+{
+  "badge": "159 (7d) \u2022 3,522 (all-time)",
+  "last7": 159,
+  "last7_short": "159",
+  "metric": "clones",
+  "repo": "oficiallyAkshay/readmerlin",
+  "schema": 1,
+  "since": "2026-09-04",
+  "total": 3522,
+  "total_short": "3,522",
+  "updated": "2026-12-05",
+  "window": {
+    "count": 562,
+    "days": 14,
+    "uniques": 150
+  },
+  "window_short": "562"
+}
