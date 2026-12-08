@@ -4,8 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # rebuild-script.yml starts ci here after it commits a rebuilt script to a
-  # Dependabot branch, since its own push starts no run.
+  # A manual run, for a branch whose pull_request run did not start.
   workflow_dispatch:
 
 permissions: {}
