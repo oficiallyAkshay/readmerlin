@@ -32,12 +32,15 @@ jobs:
           # gitleaks scans the whole history, not the working tree.
           fetch-depth: 0
           persist-credentials: false
-      # The same hook contributors run locally, so CI and the pre-commit
-      # config cannot drift. gitleaks's own pre-commit hook only sees the
-      # working tree; the secrets scan step below covers the full history
-      # a hook cannot see. pipx ships preinstalled on the runner image, so
-      # this needs no extra setup step for a repo with no other Python use.
+      # The same hooks contributors run locally, so CI and the pre-commit
+      # config cannot drift. gitleaks's pre-commit hook scans only staged
+      # changes, and a fresh checkout stages nothing, so it is skipped here:
+      # the secrets scan step below does the real scan over the full
+      # history. pipx ships preinstalled on the runner image, so this needs
+      # no extra setup step for a repo with no other Python use.
       - name: pre-commit hooks
+        env:
+          SKIP: gitleaks
         run: pipx run pre-commit==4.7.0 run --all-files --show-diff-on-failure
 
       # pinact has no pre-commit hook of its own to pin to, so it runs as its
@@ -66,7 +69,8 @@ jobs:
     # Node 20 is the oldest release the shipped script promises, but the
     # locked tsup and vitest support only Node 22 and newer. So the Node 20
     # leg installs nothing and runs only the self check on the committed
-    # script, and the toolchain runs on the Node 22 leg alone.
+    # script, and the toolchain runs on the Node 22 leg alone. The self
+    # check probes every external link, so it runs once, on Node 20.
     strategy:
       matrix:
         node: [20, 22]
@@ -96,6 +100,7 @@ jobs:
           files: coverage/lcov.info
           fail_ci_if_error: false
       - name: self check
+        if: matrix.node == 20
         run: node skills/readmerlin/scripts/readmerlin.mjs check --pages --format github
 
   # The one context a required-checks rule needs to know. It exists on
