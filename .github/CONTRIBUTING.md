@@ -29,7 +29,7 @@ For a repo with no registry package, clones are the only count there is. `init-w
 
 This repo's own `.github/workflows/ci.yml` runs a `checks` job that runs the actionlint and zizmor hooks from `.pre-commit-config.yaml` (it skips the gitleaks hook, which scans only staged changes and so checks nothing on a fresh checkout), verifies every `uses:` is pinned to the SHA its version comment names with `pinact-action`, and scans the full history for secrets; a `test` job on a Node 20 and Node 22 matrix, where Node 22 runs typecheck and the test suite (which fails when the committed script differs from a fresh build), and Node 20 runs only the self check on the committed script, since the locked tsup and vitest support only Node 22 and newer; and a `ci` gate job that needs both and only passes when every job it needs succeeded. Branch protection requires only the `ci` job, so that gate is the one check to keep green.
 
-Three more workflows run outside that gate, so a finding in any of them is triaged, not a merge blocker. `.github/workflows/dependency-review.yml` scans a pull request's manifest changes for known-vulnerable packages, dev dependencies included, and comments on the pull request if it finds one. `.github/workflows/audit.yml` runs `npm audit --audit-level=low` weekly and on any pull request that touches `package-lock.json`. `.github/workflows/dependabot-auto-merge.yml` arms auto-merge on every Dependabot pull request, since coverage is enforced at 100 percent and every action is SHA-pinned; the branch ruleset's required `ci` check still has to pass before GitHub merges anything.
+Three more workflows run outside that gate, so a finding in any of them is triaged, not a merge blocker. `.github/workflows/dependency-review.yml` scans a pull request's manifest changes for known-vulnerable packages, dev dependencies included. It fails, and comments on the pull request, only for a package with a high or critical vulnerability. `.github/workflows/audit.yml` runs `npm audit --audit-level=low` weekly and on any pull request that touches `package-lock.json`. `.github/workflows/dependabot-auto-merge.yml` arms auto-merge on every Dependabot pull request, since coverage is enforced at 100 percent and every action is SHA-pinned; the branch ruleset's required `ci` check still has to pass before GitHub merges anything.
 
 Dependabot, configured in `.github/dependabot.yml`, opens weekly pull requests for GitHub Actions and for npm dependencies so the workflow pins and dev tooling do not go stale. `.github/workflows/rebuild-script.yml` rebuilds the script the skill carries on each Dependabot pull request that touches `package.json` or `package-lock.json`: a `build` job with read-only access runs npm and hands on only the built script, and a `commit` job, which runs no npm or node, commits it to the Dependabot branch when it differs. GitHub holds the pull request runs that push starts at `action_required`, so the `commit` job approves them, and the required `ci` check runs on the head that merges.
 
@@ -50,11 +50,11 @@ A count badge such as `downloads-1.2k` needs a source in `readmerlin.json` under
   <img alt="Your repo and your agent feed context and rules into the agent's writing step; two peer skills draw the visuals; the README goes through check until clean, and the CI action runs the same check on every push" src="../assets/diagram/architecture.svg" width="900">
 </p>
 
-Code gathers and checks. The agent does the writing. The diagram is rebuilt with `node scripts/archify-svg.mjs <archify checkout>` from `assets/diagram/architecture.archify.json`, using [Archify](https://github.com/tt-a1i/archify).
+Code gathers and checks. The agent does the writing. The diagram is rebuilt with `node scripts/archify-svg.mjs <archify checkout>/archify assets/diagram/architecture.archify.json assets/diagram/architecture.svg`, using [Archify](https://github.com/tt-a1i/archify).
 
 ## The hero and its specs
 
-How figurehead renders the hero, what `test/hero.test.ts` and `visuals/spec-agrees` hold it to, and what `visuals/spec-beside` accepts next to an SVG: see [Hero](../src/rules/RULES.md#hero) and [Specs the check accepts beside an SVG](../src/rules/RULES.md#specs-the-check-accepts-beside-an-svg) in RULES.md, the one place that description lives.
+How figurehead renders the hero is in [Rendering](../docs/reference/hero-spec.md#rendering), and what `test/hero.test.ts` and `visuals/spec-agrees` hold it to is in [How the drift test works](../docs/reference/hero-spec.md#how-the-drift-test-works). What `visuals/spec-beside` accepts next to an SVG is in [Specs the check accepts beside an SVG](../src/rules/RULES.md#specs-the-check-accepts-beside-an-svg) in RULES.md.
 
 ## Working on the code
 
@@ -66,7 +66,7 @@ npm test
 npm run check
 ```
 
-Rules live in `src/check/rules`, a few groups per file; the id prefix names the group. A rule has an id of the form `group/name`, a default level, a one-line description and a `run` that returns findings with a repair line. Add a test beside the others in `test`, update the rule count in `test/skill-script.test.ts` and in RULES.md wherever it appears, and commit the rebuilt script: `npm run build` writes it, and the tests fail while it is stale.
+Rules live in `src/check/rules`, a few groups per file; the id prefix names the group. A rule has an id of the form `group/name`, a default level, a one-line description and a `run` that returns findings with a repair line. Add a test beside the others in `test`, building its sample repository with the shared helpers in `test/repo.ts`, update the rule count in `test/skill-script.test.ts` and in the "57 rules" line of [the docs index](../docs/README.md), and commit the rebuilt script: `npm run build` writes it, and the tests fail while it is stale.
 
 Things learned the hard way:
 
