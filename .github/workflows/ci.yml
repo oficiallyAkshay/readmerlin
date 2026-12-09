@@ -17,7 +17,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Secrets scan over the whole history, separate from the test matrix.
+  # The pre-commit hooks and a secrets scan over the whole history,
+  # separate from the test matrix.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -37,26 +38,42 @@ jobs:
       # the secrets scan step below does the real scan over the full
       # history. pipx ships preinstalled on the runner image, so this needs
       # no extra setup step for a repo with no other Python use.
+      # The hook tools install into ~/.cache/pre-commit. The cache is keyed
+      # on the config, so a hook bump rebuilds it once; a push to main saves
+      # it too, so every pull request starts from a warm cache.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       - name: pre-commit hooks
         env:
           SKIP: gitleaks
         run: pipx run pre-commit==4.7.0 run --all-files --show-diff-on-failure
 
-      # pinact has no pre-commit hook of its own to pin to, so it runs as its
-      # own step: every `uses:` must be a full commit SHA, and that SHA must
-      # actually be the commit the trailing version comment names, never a
-      # hand-edited or stale one. fix: "false" only checks; it never rewrites
-      # a workflow file or pushes a commit.
+      - name: secrets scan
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # pinact has no pre-commit hook of its own to pin to, so it runs in its
+  # own job, beside the others rather than after them: every `uses:` must be
+  # a full commit SHA, and that SHA must actually be the commit the trailing
+  # version comment names, never a hand-edited or stale one. fix: "false"
+  # only checks; it never rewrites a workflow file or pushes a commit.
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: verify actions are pinned
         uses: suzuki-shunsuke/pinact-action@b1a1f46bb10f2908950d95f626ca8cc109e2cf7d # v3.1.0
         with:
           fix: "false"
           verify: "true"
-
-      - name: secrets scan
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   test:
     runs-on: ubuntu-latest
@@ -103,10 +120,10 @@ jobs:
         run: node skills/readmerlin/scripts/readmerlin.mjs check --pages --format github
 
   # The one context a required-checks rule needs to know. It exists on
-  # every run, whatever happens to checks or test, and fails unless every
+  # every run, whatever happens to checks, pins or test, and fails unless every
   # job it needs actually succeeded.
   ci:
-    needs: [checks, test]
+    needs: [checks, pins, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
