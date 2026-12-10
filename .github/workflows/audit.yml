@@ -7,7 +7,7 @@ name: audit
 on:
   schedule:
     # Weekly, off the other scheduled workflows' own minutes so none of
-    # them compete for a runner: clonometer runs daily at 03:17, codeql
+    # them compete for a runner: clonometer runs hourly at minute 17, codeql
     # weekly at 04:24 on Monday, scorecard weekly at 05:38 on Wednesday.
     - cron: "12 6 * * 4"
   pull_request:

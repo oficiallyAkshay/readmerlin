@@ -23,7 +23,7 @@ All in `readmerlin.json`, described by `readmerlin.schema.json`. See [the settin
 
 ## Workflows
 
-`init-workflow` writes `.github/workflows/readme-check.yml`, which runs the rules on every push, pull request and once a week through the action. The action runs the script the skill carries from its own checkout, so the commit a workflow pins is exactly the code that runs. Pin a commit of this repository's latest release, with a `# vX.Y.Z` comment naming that release so the pin is verifiable; `init-workflow` resolves and fills in the current one. It only checks; the writing is the agent's job.
+`init-workflow` writes `.github/workflows/readme-check.yml`, which runs the rules on every push to main, every pull request and once a week through the action. The action runs the script the skill carries from its own checkout, so the commit a workflow pins is exactly the code that runs. Pin a commit of this repository's latest release, with a `# vX.Y.Z` comment naming that release so the pin is verifiable; `init-workflow` resolves and fills in the current one. It only checks; the writing is the agent's job.
 
 For a repo with no registry package, clones are the only count there is. `init-workflow --clones` also writes `.github/workflows/clonometer.yml`, the consumer workflow of [clonometer](https://github.com/oficiallyAkshay/clonometer) pinned the same way, to the commit of its own latest release. It needs a `TRAFFIC_TOKEN` secret: a fine-grained token scoped to the one repository, with Contents write and Administration read. A private repository needs clonometer's gist storage instead, set by hand from its README, since the branch's numbers file is not public.
 
