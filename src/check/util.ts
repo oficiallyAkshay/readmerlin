@@ -161,7 +161,7 @@ export function collectImages(doc: Doc): ImageRef[] {
     /* v8 ignore next */
     out.push({ src, alt: node.alt ?? "", line, inHero: line < heroEnd, linked: wrapped(parent?.type), html: false, badge: isBadge(src) });
   });
-  // HTML images. Link wrapping: an <a that opens before the img and has not closed, or a markdown link around it.
+  // HTML images. Link wrapping: an <a> tag that opens before the img and has not closed, or a markdown link around it.
   const re = /<img\b[^>]*>/gi;
   let m: RegExpExecArray | null;
   const text = maskedText(doc);
@@ -170,7 +170,8 @@ export function collectImages(doc: Doc): ImageRef[] {
     const at = m.index;
     const line = lineAt(doc, at);
     const before = text.slice(0, at);
-    const lastOpen = before.lastIndexOf("<a");
+    // Only a real <a> tag opens a link; <abbr>, <aside> or <audio> does not.
+    const lastOpen = [...before.matchAll(/<a[\s>]/gi)].at(-1)?.index ?? -1;
     const lastClose = before.lastIndexOf("</a>");
     const inLink = ranges.some(([s, e]) => at >= s && at < e);
     const src = attr(m[0], "src") ?? "";

@@ -177,7 +177,7 @@ export const denylist: Rule = {
     const out = [];
     for (let i = 0; i < doc.lines.length; i++) {
       const tokens = new Set<string>();
-      for (const t of doc.lines[i].split(/[\s<>"'()[\],;:|]+/)) {
+      for (const t of doc.lines[i].split(/[\s<>"'()[\],;:|/\\?=#&+~]+/)) {
         const clean = t.replace(/^[^\p{L}\p{N}_@.-]+|[^\p{L}\p{N}_@-]+$/gu, "");
         // The token itself, and each part of a compound such as acme-corp or acme.example.com.
         for (const part of [clean, ...clean.split(/[.@-]/)]) {
