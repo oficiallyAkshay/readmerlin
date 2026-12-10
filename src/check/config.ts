@@ -37,5 +37,8 @@ export function loadConfig(path: string | undefined, cwd: string): Config {
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
   const compare = raw.compare ? { repos: strings(raw.compare.repos), rows: strings(raw.compare.rows) } : undefined;
   const worksWith = Array.isArray(raw.worksWith) ? strings(raw.worksWith) : undefined;
-  return { ...DEFAULT_CONFIG, ...raw, rules, counts: raw.counts ?? {}, packageMode: raw.packageMode === true, compare, worksWith };
+  // A limit that is not a number would cap every rule at nothing, so it falls back to the default.
+  const cap = raw.maxFindingsPerRule;
+  const maxFindingsPerRule = typeof cap === "number" ? Math.floor(cap) : DEFAULT_CONFIG.maxFindingsPerRule;
+  return { ...DEFAULT_CONFIG, ...raw, maxFindingsPerRule, rules, counts: raw.counts ?? {}, packageMode: raw.packageMode === true, compare, worksWith };
 }

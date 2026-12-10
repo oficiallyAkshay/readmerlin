@@ -26,6 +26,12 @@ describe("badges", () => {
     const dir = repo(HERO.replace('<p align="center"><a href="LICENSE">', `<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="${long}&theme=dark"><source media="(prefers-color-scheme: light)" srcset="${long}&theme=light"><img alt="clones" src="${long}"></picture></a>\n\n<p align="center"><a href="LICENSE">`) + "\n" + QUICK);
     expect(await ids(dir)).not.toContain("badges/linked");
   });
+  it("counts only a real <a> tag as a link, so abbr, aside or audio before a badge does not hide it", async () => {
+    for (const tag of ["<abbr title=\"x\">X</abbr>", "<aside>x</aside>", "<audio src=\"a.mp3\"></audio>"]) {
+      const dir = repo(HERO.replace('<p align="center"><a href="LICENSE">', `${tag}\n\n<img alt="build" src="https://img.shields.io/badge/build-passing-4c1?logo=x">\n\n<p align="center"><a href="LICENSE">`) + "\n" + QUICK);
+      expect(await ids(dir)).toContain("badges/linked");
+    }
+  });
   it("reads reference-style badges and links", async () => {
     const dir = repo(HERO + "\n[![g][gbadge]][glink]\n\n[gbadge]: https://img.shields.io/badge/build-passing-green?logo=x\n[glink]: missing-file.md\n\n" + QUICK);
     const f = await ids(dir);
@@ -152,6 +158,16 @@ describe("shape, prose and privacy", () => {
   it("matches denylist tokens with a trailing stop, unicode letters and compound parts", async () => {
     const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- built at acme.\n- by zoë\n- with acme-corp\n- at acme.example.com\n- a clean line\n\n" + AGENTS, { ".readmerlin/denylist.sha256": [hash("acme"), hash("zoë")].join("\n") + "\n" });
     expect((await of(dir, "privacy/denylist-clear")).length).toBe(4);
+  });
+  it("splits words on URL and path marks, so a denylisted name in a link target or a path fails", async () => {
+    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- see [https://github.com/acmecorp/demo](<https://github.com/acmecorp/demo>)\n- run in /tmp/acmecorp/x\n- or C:\\acmecorp\\x\n- query ?org=acmecorp&x=1#acmecorp+y~acmecorp\n- a clean line\n\n" + AGENTS, { ".readmerlin/denylist.sha256": hash("acmecorp") + "\n" });
+    expect((await of(dir, "privacy/denylist-clear")).length).toBe(4);
+  });
+  it("uses the default cap when maxFindingsPerRule is not a number", async () => {
+    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- built at acme.\n- by zoë\n- with acme-corp\n- at acme.example.com\n\n" + AGENTS, { "readmerlin.json": JSON.stringify({ maxFindingsPerRule: "ten" }), ".readmerlin/denylist.sha256": [hash("acme"), hash("zoë")].join("\n") + "\n" });
+    const r = await run(dir);
+    expect(r.findings.filter((f) => f.id === "privacy/denylist-clear").length).toBe(4);
+    expect(r.fails).toBeGreaterThanOrEqual(4);
   });
   it("resolves a relative denylistFile against the repo root", async () => {
     const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- built at acme\n\n" + AGENTS, { "readmerlin.json": JSON.stringify({ denylistFile: "lists/deny.sha256" }), "lists/deny.sha256": hash("acme") + "\n" });
