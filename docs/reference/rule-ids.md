@@ -44,7 +44,8 @@ The table below is the same one the rules command prints: every rule readmerlin 
 | visuals/raster | warn | A raster image shows real output at real proportions |
 | visuals/height | warn | Every image shows within the height limit |
 | visuals/spec-beside | fail | Every diagram SVG has its source spec beside it |
-| visuals/spec-agrees | fail | A hero shows every label its spec names |
+| visuals/spec-agrees | fail | A hero that has a spec shows every label it names |
+| visuals/hero-current | fail | A screenshot hero is on disk and its capture is at most 30 days behind the site |
 | visuals/svg-escaped | fail | SVG text is XML escaped |
 | visuals/svg-font-stack | fail | SVG text declares a font stack |
 | visuals/svg-clipping | fail | Every SVG shape sits inside its viewBox |

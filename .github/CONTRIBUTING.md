@@ -4,7 +4,7 @@ Everything the README leaves out lives here: commands, settings, workflows, badg
 
 ## How it ships
 
-readmerlin is an agent skill, not a package. The writing needs the user's agent, and an agent finds a skill in its skills folder, so the skill folder is the whole product. The rules that thinking cannot settle, such as whether a link answers, run from one script inside that folder: `skills/readmerlin/scripts/readmerlin.mjs`, built from `src`, committed, and held to the source by a rebuild test. The hero graphic is figurehead's job, not this repo's: figurehead draws a hero from its spec, as a peer skill installed beside this one. A release is a merge to main with the version bumped in `package.json` and in SKILL.md together. The update notice reads the version from `package.json` on main, and a test holds the two files and the script to the same number. Nothing is published to npm.
+readmerlin is an agent skill, not a package. The writing needs the user's agent, and an agent finds a skill in its skills folder, so the skill folder is the whole product. The rules that thinking cannot settle, such as whether a link answers, run from one script inside that folder: `skills/readmerlin/scripts/readmerlin.mjs`, built from `src`, committed, and held to the source by a rebuild test. The hero graphic is a screenshot of the repo's live site, which `readmerlin hero` captures with the Chrome already on the machine, so the script stays free of dependencies. A release is a merge to main with the version bumped in `package.json` and in SKILL.md together. The update notice reads the version from `package.json` on main, and a test holds the two files and the script to the same number. Nothing is published to npm.
 
 ```text
 npx skills add oficiallyAkshay/readmerlin -g
@@ -52,9 +52,9 @@ A count badge such as `downloads-1.2k` needs a source in `readmerlin.json` under
 
 Code gathers and checks. The agent does the writing. The diagram is rebuilt with `node scripts/archify-svg.mjs <archify checkout>/archify assets/diagram/architecture.archify.json assets/diagram/architecture.svg`, using [Archify](https://github.com/tt-a1i/archify).
 
-## The hero and its specs
+## The hero
 
-How figurehead renders the hero is in [Rendering](../docs/reference/hero-spec.md#rendering), and what `test/hero.test.ts` and `visuals/spec-agrees` hold it to is in [How the drift test works](../docs/reference/hero-spec.md#how-the-drift-test-works). What `visuals/spec-beside` accepts next to an SVG is in [Specs the check accepts beside an SVG](../src/rules/RULES.md#specs-the-check-accepts-beside-an-svg) in RULES.md.
+How `readmerlin hero` finds the site and captures it is in [Capture](../docs/reference/hero-spec.md#capture), and what `visuals/hero-current` holds the picture to is in [Staleness](../docs/reference/hero-spec.md#staleness). What `visuals/spec-beside` accepts next to an SVG is in [Specs the check accepts beside an SVG](../src/rules/RULES.md#specs-the-check-accepts-beside-an-svg) in RULES.md.
 
 ## Working on the code
 
