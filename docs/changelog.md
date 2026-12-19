@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+The summary line now says `1 fail` and `1 warning` for a count of one, in text and in the GitHub notice. `check --pages`, and any run over several files, ends with one total line, such as `Total: 14 files, 0 fails, 1 warning`, and a clean file prints its summary without a blank line before it.
+
 `readmerlin check` no longer runs the count commands from the checked repo's readmerlin.json unless you pass the new `--exec` switch, so checking someone else's repo, or following the skill's check step, runs none of its shell commands. This matches the action, which already left them off by default and now passes `--exec` only when its `exec` input is `true`, so the action behaves as before. Anyone who relied on count checks from the command line must add `--exec`. The old `--no-exec` is still accepted and wins over `--exec`.
 
 `check --pages` now finds a README in any letter case, such as `readme.md`, and fails when it finds no page at all instead of passing with nothing checked. badges/registry-present now judges the README only, so a docs page no longer gets a warning about badges the README already carries. `init-workflow` gives each GitHub request its own time limit, so a first request that hangs no longer cuts its fallback short. Check and context now read readmerlin.json through one loader: check no longer stops on a `worksWith` that is not a list, and context stops with the same error as check when the file is not valid JSON.

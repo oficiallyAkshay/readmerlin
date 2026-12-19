@@ -18,7 +18,7 @@ An external link that answers 401, 403, 405, 429 or 999 gets a warning, not a fa
 
 ## Output formats
 
-`text` prints each finding's line number, level, message and rule id, its repair line when it has one, and a summary line per file. In text format with links on, however many files are checked, a line about a newer readmerlin version is appended if one is out. `github` prints the same findings as `::error` or `::warning` workflow commands, one per finding, plus a `::notice` summary, so a pull request shows them as inline annotations. `json` prints the full result object for one file, or an array of them for several.
+`text` prints each finding's line number, level, message and rule id, its repair line when it has one, and a summary line per file that counts in the singular for one (`1 fail, 1 warning`); several files end with one total line of the file count and the summed fails and warnings. In text format with links on, however many files are checked, a line about a newer readmerlin version is appended if one is out. `github` prints the same findings as `::error` or `::warning` workflow commands, one per finding, plus a `::notice` summary (and a `::notice` total for several files), so a pull request shows them as inline annotations. `json` prints the full result object for one file, or an array of them for several.
 
 ## Example
 

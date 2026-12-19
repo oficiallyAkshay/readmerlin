@@ -4,6 +4,10 @@ import type { CheckResult } from "./types.js";
 const escData = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 const escProp = (s: string) => escData(s).replace(/,/g, "%2C").replace(/:/g, "%3A");
 
+// "1 fail", "2 fails": a count with its noun, singular for exactly one.
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const tally = (fails: number, warns: number) => `${count(fails, "fail")}, ${count(warns, "warning")}`;
+
 export function format(r: CheckResult, fmt: "text" | "github" | "json"): string {
   if (fmt === "json") return JSON.stringify(r, null, 2) + "\n";
   let out = "";
@@ -17,13 +21,18 @@ export function format(r: CheckResult, fmt: "text" | "github" | "json"): string 
       if (f.repair) out += `\t\trepair: ${f.repair}\n`;
     }
   }
-  out += fmt === "github" ? `::notice::readmerlin ${r.file}: ${r.fails} fails, ${r.warns} warnings, ${r.ran.length} rules\n` : `\n${r.file}: ${r.fails} fails, ${r.warns} warnings, ${r.ran.length} rules\n`;
+  const summary = `${r.file}: ${tally(r.fails, r.warns)}, ${count(r.ran.length, "rule")}`;
+  // A blank line sets the summary apart from the findings; a clean file is the summary alone.
+  out += fmt === "github" ? `::notice::readmerlin ${summary}\n` : `${sorted.length ? "\n" : ""}${summary}\n`;
   return out;
 }
 
-/** One file keeps format()'s own shape. Several files format each in turn; json becomes an array. */
+/** One file keeps format()'s own shape. Several files format each in turn and end with one total line; json becomes an array. */
 export function formatResults(results: CheckResult[], fmt: "text" | "github" | "json"): string {
   if (results.length === 1) return format(results[0], fmt);
   if (fmt === "json") return JSON.stringify(results, null, 2) + "\n";
-  return results.map((r) => format(r, fmt)).join("");
+  const fails = results.reduce((n, r) => n + r.fails, 0);
+  const warns = results.reduce((n, r) => n + r.warns, 0);
+  const total = `Total: ${count(results.length, "file")}, ${tally(fails, warns)}`;
+  return results.map((r) => format(r, fmt)).join("") + (fmt === "github" ? `::notice::readmerlin ${total}\n` : `\n${total}\n`);
 }

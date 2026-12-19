@@ -20,7 +20,7 @@ describe("runCheck", () => {
     try {
       const code = await runCheck([join(dir, "a.md")], { format: "text", links: false });
       expect(code).toBe(1);
-      expect(chunks.join("")).toContain("fails");
+      expect(chunks.join("")).toMatch(/a\.md: 1 fail, 0 warnings, \d+ rules\n/);
     } finally {
       spy.mockRestore();
     }
