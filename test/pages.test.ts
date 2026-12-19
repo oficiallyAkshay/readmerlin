@@ -20,6 +20,31 @@ function repo(files: Record<string, string>): string {
 
 const CLEAN_PAGE = "## Notes\n\nA plain sentence, joined with a comma.\n";
 
+const result = (file: string, fails: number, warns: number, rules: number) =>
+  ({ file, findings: [], fails, warns, ran: Array.from({ length: rules }, (_, i) => `r/${i}`) });
+
+describe("summary line", () => {
+  it("says 1 fail and 1 warning in the singular, 0 and 2 in the plural, in text and github", () => {
+    expect(format(result("README.md", 0, 1, 57), "text")).toBe("README.md: 0 fails, 1 warning, 57 rules\n");
+    expect(format(result("README.md", 1, 2, 1), "text")).toBe("README.md: 1 fail, 2 warnings, 1 rule\n");
+    expect(format(result("README.md", 2, 0, 57), "github")).toBe("::notice::readmerlin README.md: 2 fails, 0 warnings, 57 rules\n");
+  });
+
+  it("keeps a blank line before the summary only when there are findings", () => {
+    const r = { ...result("a.md", 1, 0, 1), findings: [{ id: "r/0", level: "fail" as const, message: "Bad.", line: 2 }] };
+    expect(format(r, "text")).toBe("  2\tfail\tBad.  [r/0]\n\na.md: 1 fail, 0 warnings, 1 rule\n");
+  });
+
+  it("ends several files with one total line of files, fails and warnings", () => {
+    const rs = [result("a.md", 1, 0, 19), result("b.md", 0, 0, 19), result("c.md", 2, 1, 19)];
+    const text = formatResults(rs, "text");
+    expect(text.endsWith("\nTotal: 3 files, 3 fails, 1 warning\n")).toBe(true);
+    expect(text.match(/^Total:/gm)).toHaveLength(1);
+    expect(formatResults(rs, "github").endsWith("::notice::readmerlin Total: 3 files, 3 fails, 1 warning\n")).toBe(true);
+    expect(formatResults([result("a.md", 0, 0, 1), result("b.md", 0, 0, 1)], "text")).toBe("a.md: 0 fails, 0 warnings, 1 rule\nb.md: 0 fails, 0 warnings, 1 rule\n\nTotal: 2 files, 0 fails, 0 warnings\n");
+  });
+});
+
 describe("formatResults", () => {
   it("keeps the single-file shape for one file, in every format", async () => {
     const dir = repo({ "a.md": CLEAN_PAGE });
@@ -40,7 +65,7 @@ describe("formatResults", () => {
     expect(rb.fails).toBe(0);
 
     const text = formatResults([ra, rb], "text");
-    expect(text).toContain(`${join(dir, "a.md")}: ${ra.fails} fails`);
+    expect(text).toContain(`${join(dir, "a.md")}: ${ra.fails} fail`);
     expect(text).toContain(`${join(dir, "b.md")}: ${rb.fails} fails`);
 
     const github = formatResults([ra, rb], "github");
