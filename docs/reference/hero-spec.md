@@ -14,6 +14,10 @@ When none answers, it prints one line, `No live site found, so no hero was writt
 
 When a site answers, it opens the site in a headless Chrome or Chromium: `CHROME_PATH` when it names a file, else the browser at its usual install path. No browser found is exit 2, with a line naming `CHROME_PATH`. The browser never shows a window.
 
+An example: the capture of clonometer's site, made with the settings below and saved as JPEG for this page.
+
+<img src="hero-example.jpg" alt="The first screen of clonometer's site, captured at 1280 by 800: its counter machine above a bar of clone counts." width="900">
+
 ## Capture settings
 
 | Setting | Value |
@@ -21,7 +25,7 @@ When a site answers, it opens the site in a headless Chrome or Chromium: `CHROME
 | Viewport | 1280 by 800 CSS pixels |
 | Scale | 1, so the picture is 1280 by 800 pixels |
 | Motion | The page is told the reader prefers reduced motion |
-| Settle | After the load event and the page's fonts, the page runs for 1000 ms. Then every animation and transition that ends is moved to its end, and every endless one is stopped at its start. The text caret is hidden and the page is scrolled to the top |
+| Settle | After the load event and the page's fonts, the page runs for 1000 ms. Then every animation and transition that ends is moved to its end, and every endless one is cancelled, so it shows its still style. The text caret is hidden and the page is scrolled to the top. Then shots are taken until two in a row are the same, at most 11 |
 | Output | `assets/readme/hero.png` |
 
 The same site gives the same bytes on the same machine. A page that changes on its own, such as one that shows the time, still gives a new picture.

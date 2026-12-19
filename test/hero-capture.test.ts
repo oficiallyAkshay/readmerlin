@@ -112,6 +112,7 @@ const mode = process.env.FAKE_CHROME_MODE;
 const out = fs.createWriteStream(null, { fd: 4 });
 const say = (m) => out.write(JSON.stringify(m) + "\\0");
 let buf = "";
+let shots = 0;
 fs.createReadStream(null, { fd: 3, encoding: "utf8" }).on("data", (chunk) => {
   buf += chunk;
   for (let end = buf.indexOf("\\0"); end >= 0; end = buf.indexOf("\\0")) {
@@ -125,7 +126,7 @@ fs.createReadStream(null, { fd: 3, encoding: "utf8" }).on("data", (chunk) => {
     else if (m.method === "Target.attachToTarget") say({ id: m.id, result: { sessionId: "s" } });
     else if (m.method === "Page.navigate" && mode === "navfail") say({ id: m.id, result: { errorText: "net::ERR_NAME_NOT_RESOLVED" } });
     else if (m.method === "Page.navigate") { say({ id: m.id, result: { frameId: "f" } }); say({ method: "Page.loadEventFired", params: {}, sessionId: "s" }); }
-    else if (m.method === "Page.captureScreenshot") say({ id: m.id, result: { data: Buffer.from("fake png").toString("base64") } });
+    else if (m.method === "Page.captureScreenshot") say({ id: m.id, result: { data: Buffer.from(mode === "flicker" && ++shots < 3 ? "early frame " + shots : "fake png").toString("base64") } });
     else say({ id: m.id });
   }
 });
@@ -150,6 +151,10 @@ describe("a capture that goes wrong", () => {
     expect(await runHero(dir, { log, findChrome: () => fake, fetch: (async () => ({ ok: true })) as unknown as typeof fetch })).toBe(0);
     expect(JSON.parse(readFileSync(join(dir, "assets/readme/hero.capture.json"), "utf8"))).toMatchObject({ commit: null, commitDate: null });
     expect(out[0]).toMatch(/outside a git repository\.$/);
+  });
+  it("takes shots until two in a row agree, so a frame painted before the settle step is not kept", async () => {
+    mode("flicker");
+    expect((await capture(fake, "https://tidy.example/")).toString()).toBe("fake png");
   });
   it("names a page that did not load", async () => {
     mode("navfail");
