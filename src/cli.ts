@@ -7,21 +7,30 @@ import { runInitWorkflow } from "./commands/init-workflow.js";
 const HELP = `readmerlin <command> [options]
 
 Commands
-  context [dir]           What the repo offers: skills, commands, agents, manifests, hosts, README
-  rules                   Print the writing rules
-  check [file...]         Check one or more files, README.md by default. Exit 1 on any fail
-  init-workflow [dir]     Add .github/workflows/readme-check.yml. With --clones, also the clonometer workflow
+  context [dir]        What the repo offers: skills, commands, agents,
+                       manifests, hosts, README
+  rules                Print the writing rules
+  check [file...]      Check one or more files, README.md by default.
+                       Exit 1 on any fail
+  init-workflow [dir]  Add .github/workflows/readme-check.yml.
+                       With --clones, also the clonometer workflow
 
 Options
-  --format <fmt>          context: json | md (default json). check: text | github | json (default text)
-  --config <file>         check: path to readmerlin.json (default: readmerlin.json at the repo root)
-  --pages                 check: README.md, CONTRIBUTING and every docs page, in place of the given files
-  --no-links              check: skip external link checks
-  --exec                  check: run count-source commands from readmerlin.json (off by default)
-  --no-exec               check: still accepted; commands are off by default, and this wins over --exec
-  --clones                init-workflow: also add the clonometer workflow and print its badges
-  --version, -v           Print the version
-  --help, -h              This text`;
+  --format <fmt>       context: json | md (default json)
+                       check: text | github | json (default text)
+  --config <file>      check: path to readmerlin.json
+                       (default: readmerlin.json at the repo root)
+  --pages              check: README.md, CONTRIBUTING and every docs page,
+                       in place of the given files
+  --no-links           check: skip external link checks
+  --exec               check: run count-source commands from readmerlin.json
+                       (off by default)
+  --no-exec            check: still accepted; commands are off by default,
+                       and this wins over --exec
+  --clones             init-workflow: also add the clonometer workflow
+                       and print its badges
+  --version, -v        Print the version
+  --help, -h           This text`;
 
 function parse() {
   return parseArgs({
