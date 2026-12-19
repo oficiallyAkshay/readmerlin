@@ -13,7 +13,7 @@ Hand this to the agent before it drafts. Two readers, one repo, three pages. A p
 7. README for people. The install step is one sentence in Fit, for a repo that has one; for the product's own page, CONTRIBUTING carries it. Either way it makes a Quick start section redundant. The agent block lives in AGENTS.md at the repo root, under forty lines, and points to CONTRIBUTING and docs for the rest.
 8. The README is words, pictures, badges and tables. Workflow files, commands and badge recipes live in CONTRIBUTING and docs. A name that must appear as code sits in a table or a link.
 9. Link only to what a reader acts on: a page to read, a package to install, a repo to compare.
-10. Visuals are real and specific. One hero graphic, drawn as an SVG from a committed spec with a rebuild test. Registries render SVG and leave Mermaid as text, so the hero is an SVG. An animated hero has a complete still frame. A distinct icon per item. View the hero at full width and in dark theme before shipping it.
+10. Visuals are real and specific. The hero is a screenshot of the repo's live site, captured by `readmerlin hero` and kept current by the check. A repo with no site gets no new hero; a hero it already has stays. Registries leave Mermaid as text, so a diagram is an SVG. A distinct icon per item.
 11. Facts stay honest. A status badge reads from the live service. A number that can drift has a source command or a test that fails when it does. A badge that states a claim is an endpoint badge whose JSON a tested CI job writes. Every comparison cell is checked against the other project's README.
 12. Fewer files, fewer sections. The root holds what a host or a reader needs.
 13. Tone: sentence case, short sentences joined with commas, colons and full stops. Emoji go in the title and lead a feature block or bullet.
@@ -39,8 +39,7 @@ Hero, Features, In action, Fit, How it compares, Security and limits, Badges, in
 - The title with one emoji, centered, as `<h1 align="center">`. The emoji comes from the product's name: a name that plays on a character wears that character, such as 🧙 for a name built on Merlin, and a name built on an object wears the object, never a generic book, page or tool. A rerun keeps it.
 - One tagline in bold, alone in a centered paragraph, with nothing between it and the hero graphic. It states the outcome in one line of at most fifteen words, opening with the product's verb: what it makes for the reader, then what it keeps true, such as "Writes a README a person finishes in a minute, and keeps it true on every merge."
 - The hero graphic comes next, at width 900. Badge rows go below the graphic.
-- The hero is designed, not diagrammed: a headline that states the value, an eyebrow, a short subtitle, and the mechanism drawn as a picture beside it. One colour wash, one colour per tier. Nothing negative: no "before" page, no confetti, no maturity line. GitHub's own sidebar already carries version and maintainer.
-- The hero takes the shape of the product's own verb, and a new verb gets a new layout, never a borrowed one. A product that gathers many things into one draws a fan. A product that makes one thing better draws a before and after. A product whose repo feeds several pages for different readers draws them as pages. Learn from a good hero how it thinks: the reader's nouns, the real output at real proportions, the mechanism as one arrow.
+- The hero graphic is the first screen of the repo's live site, captured at a fixed size by `readmerlin hero`: the real product at real proportions. It is recaptured when the site moves on, and the check fails a capture more than 30 days behind the repo's newest commit.
 - Badge row: licence, downloads or clones, and the product's own live numbers. A repo with no registry package carries a clone count from clonometer, since clones are its only count; a published package lets its downloads badge do that job. The row follows the repo's shape, as `readmerlin context` prints it, so a clone badge ships before its first count exists. A badge that states a category, such as "agent skill", carries no fact and stays off.
 - Works-with row: badge rows under the first, each opening with the plain words "Works with" once, then one badge per host the skill runs in, each linked to that host, six to a row at most and split evenly. The hosts come from readmerlin.json `worksWith`, or from the hosts context detects.
 - Number format in a badge: short form above a thousand, such as 1.2k. The label carries the unit.
@@ -113,7 +112,7 @@ Docs: guides, one per workflow; reference, one page per command with its flags a
 
 ## Specs the check accepts beside an SVG
 
-- A hero: `<name>.hero.json`. The check reads it and fails a hero that does not show every label the spec names. Any other `<name>.<kind>.json` beside a hero passes spec-beside but is not read.
+- A hero needs no spec. A hero SVG that still has an older `<name>.hero.json` beside it is held to it: the check fails a hero that does not show every label that file names.
 - A diagram: `<name>.archify.json`, `<name>.d2` or `<name>.mmd`.
 - Anything else: `<name>.json`. The check only looks for it, so keep its generator script and a rebuild test in the repo.
 

@@ -15,3 +15,13 @@ export function remoteOf(dir: string): { remote?: string; host?: string; owner?:
   if (!m) return { remote };
   return { remote, host: m[1], owner: m[2], name: m[3] };
 }
+
+/** The repository's newest commit and its committer date, or undefined outside a git repository or before the first commit. */
+export function headCommit(dir: string): { commit: string; date: string } | undefined {
+  try {
+    const [commit, date] = execFileSync("git", ["-C", dir, "log", "-1", "--format=%H %cI"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split(" ");
+    return { commit, date };
+  } catch {
+    return undefined;
+  }
+}

@@ -3,6 +3,7 @@ import { runContext } from "./commands/context.js";
 import { runRules } from "./commands/rules.js";
 import { runCheck } from "./commands/check.js";
 import { runInitWorkflow } from "./commands/init-workflow.js";
+import { runHero } from "./commands/hero.js";
 
 const HELP = `readmerlin <command> [options]
 
@@ -14,6 +15,8 @@ Commands
                        Exit 1 on any fail
   init-workflow [dir]  Add .github/workflows/readme-check.yml.
                        With --clones, also the clonometer workflow
+  hero [dir]           Capture the repo's live site as the README hero,
+                       assets/readme/hero.png. Needs Chrome or Chromium
 
 Options
   --format <fmt>       context: json | md (default json)
@@ -93,6 +96,8 @@ async function main(): Promise<number> {
       });
     case "init-workflow":
       return runInitWorkflow(target ?? process.cwd(), { clones: values.clones });
+    case "hero":
+      return runHero(target ?? process.cwd());
     default:
       console.error(`Unknown command: ${command}\n\n${HELP}`);
       return 2;

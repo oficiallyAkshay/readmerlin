@@ -29,6 +29,7 @@
         "rows": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "site": { "type": "string", "description": "The address of the repo's live site, which readmerlin hero captures as the README hero. Tried before package.json's homepage and the GitHub Pages address." },
     "counts": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Badge label to a shell command that prints the true number." }
   }
 }

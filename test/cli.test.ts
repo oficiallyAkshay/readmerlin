@@ -169,3 +169,13 @@ describe("cli: a wrongly typed config field", () => {
     expect(r.err).not.toMatch(/TypeError|is not a function/);
   });
 });
+
+describe("cli: hero", () => {
+  it("writes no hero for a repository with no site, says so in one line, and exits 0", async () => {
+    const dir = plainRepo({ "README.md": "# t\n" });
+    const r = await cli(["hero"], { dir });
+    expect(r).toMatchObject({ code: 0, err: "" });
+    expect(r.out).toMatch(/^No live site found, so no hero was written\./);
+    expect(existsSync(join(dir, "assets"))).toBe(false);
+  });
+});

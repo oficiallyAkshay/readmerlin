@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, extname } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { imageSize } from "image-size";
 import { stabilize } from "../../text.js";
+import { headCommit } from "../../context/git.js";
 import { attr, collectImages, decodeEntities, localPath as repoPath } from "../util.js";
 import type { Doc, Rule } from "../types.js";
 
@@ -41,7 +42,8 @@ export const rasterWarning: Rule = {
   description: "A raster image shows real output at real proportions",
   run: ({ doc }) =>
     collectImages(doc)
-      .filter((i) => !i.badge && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(i.src))
+      // A screenshot hero with its capture sidecar is real output by construction.
+      .filter((i) => !i.badge && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(i.src) && !existsSync(localPath(doc, i.src).replace(/\.[^./]+$/, ".capture.json")))
       .map((i) => ({ message: "Raster image.", line: i.line, repair: "Fine if it is real output at real proportions. Otherwise draw it as an SVG." })),
 };
 
@@ -77,13 +79,13 @@ export const specBeside: Rule = {
   id: "visuals/spec-beside",
   level: "fail",
   pages: true,
-  // Accepted specs: <name>.hero.json for a hero, <name>.archify.json, <name>.d2 or <name>.mmd for a diagram,
-  // and any <name>.json or <name>.<kind>.json, which stands for a spec with its own generator script and rebuild test.
+  // Accepted specs: <name>.archify.json, <name>.d2 or <name>.mmd for a diagram, and any <name>.json or
+  // <name>.<kind>.json, which stands for a spec with its own generator script and rebuild test. A hero needs none.
   description: "Every diagram SVG has its source spec beside it",
   run: ({ doc }) => {
     const out = [];
     for (const i of collectImages(doc)) {
-      if (i.badge || isRemote(i.src) || !/\.svg(\?|$)/i.test(i.src)) continue;
+      if (i.badge || i.inHero || isRemote(i.src) || !/\.svg(\?|$)/i.test(i.src)) continue;
       const p = localPath(doc, i.src);
       if (!existsSync(p)) continue;
       const dir = dirname(p);
@@ -94,15 +96,15 @@ export const specBeside: Rule = {
       } catch {
         continue;
       }
-      const want = i.inHero ? [`${base}.hero.json`] : [`${base}.archify.json`, `${base}.json`, `${base}.d2`, `${base}.mmd`];
+      const want = [`${base}.archify.json`, `${base}.json`, `${base}.d2`, `${base}.mmd`];
       const has = siblings.some((s) => want.includes(s) || (s.startsWith(base + ".") && s.endsWith(".json")));
-      if (!has) out.push({ message: `No source spec beside ${i.src}.`, line: i.line, repair: i.inHero ? `Commit ${base}.hero.json next to it and render it with figurehead.` : `Commit ${base}.archify.json next to it and render with Archify.` });
+      if (!has) out.push({ message: `No source spec beside ${i.src}.`, line: i.line, repair: `Commit ${base}.archify.json next to it and render with Archify.` });
     }
     return out;
   },
 };
 
-/** Every label a hero spec puts on the picture, whatever its layout: the string under any title, label, gives, heading, backing, with, eyebrow, subtitle, who, reads, items, source or edge key. figurehead's own labels() in scripts/figurehead.mjs covers its fan and before-after layouts only; this one also covers the pages layout this repo's own hero uses, which figurehead does not yet render. */
+/** Every label an older hero spec, `<name>.hero.json`, puts on its picture: the string under any title, label, gives, heading, backing, with, eyebrow, subtitle, who, reads, items, source or edge key. A hero needs no spec; one that has it is held to it. */
 function specLabels(spec: unknown): string[] {
   const out: string[] = [];
   const walk = (v: unknown, key: string): void => {
@@ -118,7 +120,7 @@ function specLabels(spec: unknown): string[] {
 export const specAgrees: Rule = {
   id: "visuals/spec-agrees",
   level: "fail",
-  description: "A hero shows every label its spec names",
+  description: "A hero that has a spec shows every label it names",
   run: ({ doc }) => {
     const out = [];
     for (const i of collectImages(doc)) {
@@ -139,6 +141,52 @@ export const specAgrees: Rule = {
       const shown = decodeEntities(stabilize(noTspan, /<[^>]+>/g, "\n"));
       const missing = labels.filter((l) => !shown.includes(l));
       if (missing.length) out.push({ message: `${i.src} does not show what its spec names: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ", and more" : ""}.`, line: i.line, repair: "Redraw the hero from its spec. The spec is the source, the SVG is its output." });
+    }
+    return out;
+  },
+};
+
+/** How far the captured site commit may fall behind the repository's newest commit before the hero counts as stale. */
+export const HERO_STALE_DAYS = 30;
+
+export const heroCurrent: Rule = {
+  id: "visuals/hero-current",
+  level: "fail",
+  description: "A screenshot hero is on disk and its capture is at most 30 days behind the site",
+  run: ({ doc }) => {
+    const dir = join(doc.repoRoot, "assets", "readme");
+    let sidecars: string[] = [];
+    try {
+      sidecars = readdirSync(dir).filter((f) => f.endsWith(".capture.json")).sort();
+    } catch {
+      return [];
+    }
+    const head = headCommit(doc.repoRoot);
+    const out = [];
+    for (const file of sidecars) {
+      const image = file.replace(/\.capture\.json$/, ".png");
+      const rel = `assets/readme/${image}`;
+      const repair = "Run readmerlin hero to capture the site again, and commit the picture with its sidecar.";
+      if (!existsSync(join(dir, image))) {
+        out.push({ message: `${file} records a capture, but ${rel} is missing.`, line: 1, repair });
+        continue;
+      }
+      let captured: { commit?: unknown; commitDate?: unknown };
+      try {
+        captured = JSON.parse(readFileSync(join(dir, file), "utf8")) as typeof captured;
+      } catch {
+        out.push({ message: `${file} is not valid JSON.`, line: 1, repair });
+        continue;
+      }
+      // Outside a git repository there is no current commit to measure against.
+      if (!head) continue;
+      const then = typeof captured.commitDate === "string" ? Date.parse(captured.commitDate) : NaN;
+      if (Number.isNaN(then)) {
+        out.push({ message: `${file} names no site commit date, so the age of ${rel} cannot be told.`, line: 1, repair });
+        continue;
+      }
+      const days = Math.floor((Date.parse(head.date) - then) / 86_400_000);
+      if (days > HERO_STALE_DAYS) out.push({ message: `${rel} shows the site as of commit ${String(captured.commit).slice(0, 7)}, ${days} days older than the current commit ${head.commit.slice(0, 7)}. The limit is ${HERO_STALE_DAYS} days.`, line: 1, repair });
     }
     return out;
   },
@@ -280,4 +328,4 @@ export const distinctIcons: Rule = {
   },
 };
 
-export const VISUAL_RULES: Rule[] = [imagesExist, svgLocal, rasterWarning, imageHeight, specBeside, specAgrees, svgEscaped, svgFontStack, svgClipping, svgTextOverflow, distinctIcons];
+export const VISUAL_RULES: Rule[] = [imagesExist, svgLocal, rasterWarning, imageHeight, specBeside, specAgrees, heroCurrent, svgEscaped, svgFontStack, svgClipping, svgTextOverflow, distinctIcons];
