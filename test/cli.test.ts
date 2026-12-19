@@ -57,6 +57,17 @@ describe("cli: help, version and wrong input", () => {
     const help = await cli(["--help"]);
     expect(help.code).toBe(0);
     expect(help.out).toContain("Commands");
+    // A standard terminal is 80 columns wide; a longer line wraps and breaks the two columns.
+    expect(help.out.split("\n").filter((l) => l.length > 80)).toEqual([]);
+  });
+  it("names a missing file as given, says it was not found, and exits 2", async () => {
+    const r = await cli(["check", "nope.md", "--no-links"], { dir: plainRepo() });
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("nope.md");
+    expect(r.err).toContain("not found");
+    expect(r.err).toContain("--pages");
+    expect(r.err).not.toContain("ENOENT");
+    expect(r.out).toBe("");
   });
   it("prints the help with 2 when no command is given", async () => {
     const r = await cli([]);

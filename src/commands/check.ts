@@ -52,6 +52,12 @@ export async function runCheck(files: string[], opts: RunCheckOptions): Promise<
       return 1;
     }
   }
+  // A wrong path gets a hint, not the system error with the full local path.
+  const missing = list.filter((file) => !existsSync(file));
+  if (missing.length > 0) {
+    for (const file of missing) console.error(`${file}: not found. Give the right path, or use --pages to check README.md, CONTRIBUTING and every docs page.`);
+    return 2;
+  }
   const results: CheckResult[] = [];
   // Reports name a file the way a person wrote it, relative to where the command runs. The ||
   // fallback only matters when relative() returns "", which needs resolve(file) === cwd; cwd is
