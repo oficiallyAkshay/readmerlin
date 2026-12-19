@@ -96,6 +96,12 @@ describe("links", () => {
     const dir = repo(HERO + "\n" + QUICK + "\n- [a](#setup) and [b](#setup-1) and [c](#setup-2)\n\n## Setup\n\n- y\n\n## Setup\n\n- z\n");
     expect((await of(dir, "links/relative")).map((x) => x.message)).toEqual(["Anchor not found: #setup-2"]);
   });
+  it("passes a link to an underlined heading, a linked heading and a plain heading", async () => {
+    for (const heading of ["My Tool\n=======", "# [My Tool](https://example.com)", "# My Tool"]) {
+      const dir = repo(HERO + "\n" + QUICK + "\n- [t](#my-tool)\n\n" + heading + "\n\n- y\n");
+      expect((await of(dir, "links/relative")).map((x) => x.message), heading).toEqual([]);
+    }
+  });
   it("does not read a heading inside a fence as an anchor", async () => {
     const dir = repo(HERO + "\n" + QUICK + "\n- [s](#secret)\n\n```sh\n# secret\n```\n");
     expect((await of(dir, "links/relative")).map((x) => x.message)).toEqual(["Anchor not found: #secret"]);

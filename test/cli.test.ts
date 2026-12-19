@@ -159,3 +159,13 @@ describe("cli: a closed pipe", () => {
     expect(exit.mock.calls).toEqual([[0], [2]]);
   });
 });
+
+describe("cli: a wrongly typed config field", () => {
+  it("names the field and the type it expects, with no TypeError", async () => {
+    const dir = plainRepo({ "README.md": "# t\n\nx\n", "readmerlin.json": JSON.stringify({ killList: "Limits" }) });
+    const r = await cli(["check", "README.md", "--no-links"], { dir });
+    expect(r.code).not.toBe(0);
+    expect(r.err).toContain("readmerlin.json: killList must be an array of strings");
+    expect(r.err).not.toMatch(/TypeError|is not a function/);
+  });
+});
