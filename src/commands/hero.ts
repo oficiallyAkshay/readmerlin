@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { EventEmitter, once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -91,8 +92,9 @@ export async function capture(chrome: string, url: string, timeoutMs = 60_000): 
   const toChrome = child.stdio[3] as Writable;
   const fromChrome = child.stdio[4] as Readable;
   const waiting = new Map<number, { resolve: (v: Record<string, unknown>) => void; reject: (e: Error) => void }>();
-  let loaded: () => void = () => {};
-  let fail: (e: Error) => void = () => {};
+  // Page events go out here, so a step can wait for one with once().
+  const events = new EventEmitter();
+  let fail!: (e: Error) => void;
   const failed = new Promise<never>((_, reject) => (fail = reject));
   // Nothing may stay unhandled when the capture ends before a step awaits this.
   failed.catch(() => {});
@@ -113,7 +115,7 @@ export async function capture(chrome: string, url: string, timeoutMs = 60_000): 
     for (let end = buf.indexOf("\0"); end >= 0; end = buf.indexOf("\0")) {
       const msg = JSON.parse(buf.slice(0, end)) as { id?: number; method?: string; result?: Record<string, unknown>; error?: { message: string } };
       buf = buf.slice(end + 1);
-      if (msg.method === "Page.loadEventFired") loaded();
+      if (msg.method) events.emit(msg.method);
       const w = msg.id === undefined ? undefined : waiting.get(msg.id);
       if (!w) continue;
       waiting.delete(msg.id as number);
@@ -138,7 +140,7 @@ export async function capture(chrome: string, url: string, timeoutMs = 60_000): 
     await page("Page.enable");
     await page("Emulation.setDeviceMetricsOverride", { width: VIEWPORT.width, height: VIEWPORT.height, deviceScaleFactor: SCALE, mobile: false });
     await page("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-    const load = new Promise<void>((resolve) => (loaded = resolve));
+    const load = once(events, "Page.loadEventFired");
     const nav = await page("Page.navigate", { url });
     if (nav.errorText) throw new Error(`${url} did not load: ${String(nav.errorText)}`);
     await Promise.race([failed, load]);
