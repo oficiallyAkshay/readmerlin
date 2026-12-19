@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,6 +8,22 @@ import { runInitWorkflow } from "../src/commands/init-workflow.js";
 import { newer, updateNotice } from "../src/commands/update-notice.js";
 
 import { plainRepo as repo } from "./repo.js";
+
+// runCheck's update-notice call keeps its cache under the system temp folder, fixed when the module
+// loads. full-coverage.test.ts writes a newer version there while this file expects none, and the two
+// files run at the same time, so this file gets its own temp folder before any import reads it.
+const savedTmp = await vi.hoisted(async () => {
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const saved = process.env.TMPDIR;
+  process.env.TMPDIR = mkdtempSync(join(tmpdir(), "rm-cmds-"));
+  return saved;
+});
+afterAll(() => {
+  if (savedTmp === undefined) delete process.env.TMPDIR;
+  else process.env.TMPDIR = savedTmp;
+});
 
 describe("runCheck", () => {
   it("writes a formatted report to stdout and returns 1 when a file fails", async () => {
@@ -76,9 +92,8 @@ describe("runCheck", () => {
     });
     const cwd = process.cwd();
     process.chdir(dir);
-    // runCheck's own update-notice call reads and writes the real, shared cache file (it takes no
-    // override), so this fetch answers a version older than any real release and the cache is
-    // cleaned up afterward, to leave no trace for another test or a later run today.
+    // runCheck's own update-notice call reads and writes the cache under this file's own temp
+    // folder (set at the top), so this fetch answers a version older than any real release.
     const noticeCache = join(tmpdir(), "readmerlin", "latest.json");
     rmSync(noticeCache, { force: true });
     const fetchStub = vi.fn(async () => new Response(JSON.stringify({ version: "0.0.1" })));
@@ -87,8 +102,7 @@ describe("runCheck", () => {
       const code = await runCheck([], { format: "text", links: true, pages: true });
       expect(typeof code).toBe("number");
       expect(chunks.join("")).toContain("README.md:");
-      // The notice itself depends on the shared, real update-notice cache file, which other test
-      // files can also touch concurrently; only the report output is asserted here, not the notice text.
+      expect(chunks.join("")).not.toMatch(/readmerlin \d+\.\d+\.\d+ is out/);
     } finally {
       process.chdir(cwd);
       vi.unstubAllGlobals();
