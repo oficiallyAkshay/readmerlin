@@ -29,6 +29,13 @@ export function loadConfig(path: string | undefined, cwd: string): Config {
   } catch (e) {
     throw new Error(`Config is not valid JSON: ${file} (${e instanceof Error ? e.message : String(e)})`);
   }
+  // A field of the wrong type would crash a rule far from the cause, so it stops the run here and names the field.
+  for (const [key, def] of Object.entries(DEFAULT_CONFIG)) {
+    const v = (raw as Record<string, unknown>)[key];
+    if (v === undefined || key === "maxFindingsPerRule") continue;
+    if (Array.isArray(def) && !(Array.isArray(v) && v.every((x) => typeof x === "string"))) throw new Error(`${file}: ${key} must be an array of strings`);
+    if (typeof def === "number" && !Number.isInteger(v)) throw new Error(`${file}: ${key} must be an integer`);
+  }
   const rules: Record<string, Level> = {};
   for (const [k, v] of Object.entries(raw.rules ?? {})) {
     if (v === "off" || v === "warn" || v === "fail") rules[k] = v;

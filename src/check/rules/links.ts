@@ -1,7 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { collectImages, collectLinks, localPath, maskedText, proseLines, safeDecode, slug } from "../util.js";
+import { toString } from "mdast-util-to-string";
+import { visit } from "unist-util-visit";
+import { collectImages, collectLinks, localPath, maskedText, safeDecode, slug } from "../util.js";
 import type { Rule } from "../types.js";
 
 const isExternal = (h: string) => /^(https?:)?\/\//i.test(h);
@@ -24,11 +26,8 @@ export const relativeLinks: Rule = {
       seen.set(s, n + 1);
       slugs.add(n === 0 ? s : `${s}-${n}`);
     };
-    for (const [, line] of proseLines(doc)) {
-      const m = /^#{1,6}\s+(.+?)(?:\s+#+)?\s*$/.exec(line);
-      if (m) addHeading(m[1]);
-    }
-    for (const s of doc.sections) slugs.add(slug(s.title));
+    // The parsed headings, so an underlined heading counts and a linked heading keeps only its text.
+    visit(doc.tree, "heading", (h) => addHeading(toString(h)));
     // Any HTML element with an id or a name is an anchor, a <b id> inside a <summary> included.
     for (const m of maskedText(doc).matchAll(/<[a-z][a-z0-9]*\b[^>]*\s(?:id|name)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) slugs.add((m[1] ?? m[2]).toLowerCase());
     const refs = [...collectLinks(doc, true).map((l) => ({ href: l.href, line: l.line })), ...collectImages(doc).map((i) => ({ href: i.src, line: i.line }))];

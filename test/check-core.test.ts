@@ -17,6 +17,11 @@ describe("loadConfig", () => {
     const dir = repo({ "readmerlin.json": "{not json" });
     expect(() => loadConfig(undefined, dir)).toThrow(/Config is not valid JSON:/);
   });
+  it("names a list or number field of the wrong type and the type it expects", () => {
+    expect(() => loadConfig(undefined, repo({ "readmerlin.json": JSON.stringify({ disclaimers: ["a", 1] }) }))).toThrow(/readmerlin\.json: disclaimers must be an array of strings$/);
+    expect(() => loadConfig(undefined, repo({ "readmerlin.json": JSON.stringify({ maxSections: "8" }) }))).toThrow(/readmerlin\.json: maxSections must be an integer$/);
+    expect(loadConfig(undefined, repo({ "readmerlin.json": JSON.stringify({ killList: ["A"], maxSections: 3 }) }))).toMatchObject({ killList: ["A"], maxSections: 3 });
+  });
   it("keeps warn and fail rule levels and drops one that is neither", () => {
     const dir = repo({ "readmerlin.json": JSON.stringify({ rules: { "a/b": "warn", "c/d": "fail", "e/f": "off", "g/h": "bogus" } }) });
     const cfg = loadConfig(undefined, dir);
