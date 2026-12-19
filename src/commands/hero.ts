@@ -10,6 +10,8 @@ export const VIEWPORT = { width: 1280, height: 800 };
 export const SCALE = 1;
 /** How long the page may run after its load event and its fonts, before its animations are settled. */
 export const SETTLE_MS = 1000;
+/** How many more shots a capture may take while it waits for two in a row to agree. */
+const SHOTS = 10;
 export const HERO_DIR = join("assets", "readme");
 
 /** The addresses that may hold the repository's live site, in the order they are tried: the site field of readmerlin.json, the homepage field of package.json, then the GitHub Pages address of the origin remote. */
@@ -64,7 +66,7 @@ export function findChrome(env: NodeJS.ProcessEnv = process.env, exists: (p: str
 }
 
 // Runs in the page: wait for fonts and a short settle time, then finish every animation that ends and
-// stop every endless one at its start, so the picture does not depend on the moment it is taken.
+// cancel every endless one, so the picture does not depend on the moment it is taken.
 const SETTLE = `(async () => {
   await document.fonts.ready;
   await new Promise((r) => setTimeout(r, ${SETTLE_MS}));
@@ -72,7 +74,7 @@ const SETTLE = `(async () => {
   style.textContent = "*, *::before, *::after { caret-color: transparent !important; }";
   document.documentElement.append(style);
   for (const a of document.getAnimations()) {
-    try { a.finish(); } catch { a.pause(); a.currentTime = 0; }
+    try { a.finish(); } catch { a.cancel(); }
   }
   window.scrollTo(0, 0);
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -141,8 +143,15 @@ export async function capture(chrome: string, url: string, timeoutMs = 60_000): 
     if (nav.errorText) throw new Error(`${url} did not load: ${String(nav.errorText)}`);
     await Promise.race([failed, load]);
     await page("Runtime.evaluate", { expression: SETTLE, awaitPromise: true });
-    const { data } = (await page("Page.captureScreenshot", { format: "png" })) as { data: string };
-    return Buffer.from(data, "base64");
+    // A busy machine can paint a frame from before the settle step: take shots until two in a row agree.
+    const shot = async () => Buffer.from(((await page("Page.captureScreenshot", { format: "png" })) as { data: string }).data, "base64");
+    let png = await shot();
+    for (let i = 0; i < SHOTS; i++) {
+      const again = await shot();
+      if (again.equals(png)) break;
+      png = again;
+    }
+    return png;
   } finally {
     clearTimeout(timer);
     child.removeAllListeners("exit");
