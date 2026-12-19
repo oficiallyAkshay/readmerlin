@@ -1,3 +1,5 @@
+import type { Registry } from "./readers.js";
+
 export interface Frontmatter {
   [key: string]: unknown;
 }
@@ -59,7 +61,7 @@ export interface ReadmeInfo {
 }
 
 export interface PackageInfo {
-  registry: "npm" | "pypi" | "crates" | "gems" | "docker";
+  registry: Registry;
   name: string;
   file: string;
   /** shields badge urls the README should carry for this package */

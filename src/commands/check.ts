@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { extname, join, relative, resolve } from "node:path";
 import { check, type CheckOptions } from "../check/index.js";
 import { gitRoot } from "../check/doc.js";
+import { findReadme } from "../context/readers.js";
 import { formatResults } from "../check/format.js";
 import type { CheckResult } from "../check/types.js";
 import { updateNotice } from "./update-notice.js";
@@ -26,8 +27,7 @@ function collectMd(dir: string): string[] {
 export function expandPages(cwd: string): { files: string[]; root: string } {
   const root = gitRoot(resolve(cwd)) ?? resolve(cwd);
   const files: string[] = [];
-  // Sorted, so README.md wins over readme.md where a case-sensitive disk holds both.
-  const readme = readdirSync(root).sort().find((n) => /^readme\.md$/i.test(n));
+  const readme = findReadme(root);
   if (readme) files.push(join(root, readme));
   const agents = join(root, "AGENTS.md");
   if (existsSync(agents)) files.push(agents);

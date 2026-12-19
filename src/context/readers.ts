@@ -196,8 +196,13 @@ export function readLicense(root: string): { file: string; spdx?: string } | und
   return { file, spdx };
 }
 
+/** The README's file name in any letter case. Sorted, so README.md wins over readme.md where a case-sensitive disk holds both. */
+export function findReadme(root: string): string | undefined {
+  return readdirSync(root).sort().find((n) => /^readme\.md$/i.test(n) && existsSync(join(root, n)));
+}
+
 export function readReadme(root: string): ReadmeInfo {
-  const file = readdirSync(root).find((n) => /^readme\.md$/i.test(n) && existsSync(join(root, n)));
+  const file = findReadme(root);
   if (!file) return { exists: false, headings: [], badges: 0, images: [], words: 0 };
   const text = readText(root, file);
   const { body } = splitFrontmatter(text);
@@ -235,7 +240,7 @@ export function detectHosts(root: string, plugin: PluginInfo | undefined, skills
   }
   if (texts.length === 0) {
     // The hero names the hosts, so read the README up to its first section and no further.
-    const readme = readdirSync(root).find((n) => /^readme\.md$/i.test(n) && existsSync(join(root, n)));
+    const readme = findReadme(root);
     if (readme) {
       const body = splitFrontmatter(readText(root, readme)).body;
       const hero = body.split(/^##\s/m)[0];
@@ -255,12 +260,7 @@ export function detectHosts(root: string, plugin: PluginInfo | undefined, skills
 
 export function installLines(repo: { owner?: string; name?: string }, plugin: PluginInfo | undefined, skills: SkillInfo[], marketplace: { name?: string } | undefined, packages: PackageInfo[] = []): string[] {
   const out: string[] = [];
-  for (const p of packages) {
-    if (p.registry === "npm") out.push(`npx ${p.name}`);
-    if (p.registry === "pypi") out.push(`uvx ${p.name}`);
-    if (p.registry === "crates") out.push(`cargo install ${p.name}`);
-    if (p.registry === "gems") out.push(`gem install ${p.name}`);
-  }
+  for (const p of packages) out.push(REGISTRIES[p.registry].install(p.name));
   const slug = repo.owner && repo.name ? `${repo.owner}/${repo.name}` : "<owner>/<repo>";
   if (skills.length > 0) out.push(`npx skills add ${slug} -g`);
   if (plugin && plugin.name) out.push(`/plugin install ${plugin.name}${marketplace?.name ? `@${marketplace.name}` : ""}`);
@@ -268,18 +268,62 @@ export function installLines(repo: { owner?: string; name?: string }, plugin: Pl
   return out;
 }
 
+interface RegistryFacts {
+  /** The command that runs or installs the package. */
+  install: (name: string) => string;
+  /** The version and downloads badges the README carries. */
+  badges: (name: string) => PackageInfo["badges"];
+  /** Matches a shields badge of this registry. */
+  badge: RegExp;
+  /** The registry's API address for the package: a 404 there means not published. */
+  lookup: (name: string) => string;
+}
+
+/** The version and downloads badges of one package, both linked to its registry page. */
+const shieldsPair = (shields: string, id: string, logo: string, page: string, version: string, downloads: [string, string]): PackageInfo["badges"] => [
+  { label: version, src: `https://img.shields.io/${shields}/v/${id}?logo=${logo}&logoColor=white`, href: page, logo },
+  { label: downloads[1], src: `https://img.shields.io/${shields}/${downloads[0]}/${id}?logo=${logo}&logoColor=white`, href: page, logo },
+];
+
+/** Each registry's facts, in one place: its install command, badges, badge pattern and lookup address. */
+export const REGISTRIES = {
+  npm: {
+    install: (n) => `npx ${n}`,
+    badges: (n) => shieldsPair("npm", encodeURIComponent(n), "npm", `https://www.npmjs.com/package/${n}`, "npm version", ["dw", "npm downloads per week"]),
+    badge: /shields\.io\/npm\/(v|dw|dm|dt|d18m)\//i,
+    lookup: (n) => `https://registry.npmjs.org/${n.replaceAll("/", "%2F")}`,
+  },
+  pypi: {
+    install: (n) => `uvx ${n}`,
+    badges: (n) => shieldsPair("pypi", n, "pypi", `https://pypi.org/project/${n}/`, "PyPI version", ["dm", "PyPI downloads per month"]),
+    badge: /shields\.io\/pypi\/(v|dm|dw|dd)\//i,
+    lookup: (n) => `https://pypi.org/pypi/${n}/json`,
+  },
+  crates: {
+    install: (n) => `cargo install ${n}`,
+    badges: (n) => shieldsPair("crates", n, "rust", `https://crates.io/crates/${n}`, "crates.io version", ["d", "crates.io downloads"]),
+    badge: /shields\.io\/crates\/(v|d|dv)\//i,
+    lookup: (n) => `https://crates.io/api/v1/crates/${n}`,
+  },
+  gems: {
+    install: (n) => `gem install ${n}`,
+    badges: (n) => shieldsPair("gem", n, "rubygems", `https://rubygems.org/gems/${n}`, "gem version", ["dt", "gem downloads"]),
+    badge: /shields\.io\/gem\/(v|dt|dv)\//i,
+    lookup: (n) => `https://rubygems.org/api/v1/gems/${n}.json`,
+  },
+} satisfies Record<string, RegistryFacts>;
+
+export type Registry = keyof typeof REGISTRIES;
+
+const pkg = (registry: Registry, name: string, file: string): PackageInfo => ({ registry, name, file, badges: REGISTRIES[registry].badges(name) });
+
 /** Published packages the repo declares. A package is published when it has a name and is not marked private. */
 export function readPackages(root: string): PackageInfo[] {
   const out: PackageInfo[] = [];
   const npm = readJson(root, "package.json");
   // A package.json is published when it is not private and has something to publish: a bin, an entry point or a files list.
   if (npm && str(npm.name) && npm.private !== true && (npm.bin || npm.main || npm.exports || npm.files || npm.publishConfig)) {
-    const name = str(npm.name)!;
-    const enc = encodeURIComponent(name);
-    out.push({ registry: "npm", name, file: "package.json", badges: [
-      { label: "npm version", src: `https://img.shields.io/npm/v/${enc}?logo=npm&logoColor=white`, href: `https://www.npmjs.com/package/${name}`, logo: "npm" },
-      { label: "npm downloads per week", src: `https://img.shields.io/npm/dw/${enc}?logo=npm&logoColor=white`, href: `https://www.npmjs.com/package/${name}`, logo: "npm" },
-    ] });
+    out.push(pkg("npm", str(npm.name)!, "package.json"));
   }
   if (existsSync(join(root, "pyproject.toml"))) {
     const toml = readText(root, "pyproject.toml");
@@ -289,34 +333,18 @@ export function readPackages(root: string): PackageInfo[] {
     const priv = /Private\s*::\s*Do Not Upload/i.test(toml);
     // Published when it declares a build system; a pyproject that only configures tools is not a package.
     if (inProject && !priv && /\[build-system\]/.test(toml)) {
-      const name = inProject;
-      out.push({ registry: "pypi", name, file: "pyproject.toml", badges: [
-        { label: "PyPI version", src: `https://img.shields.io/pypi/v/${name}?logo=pypi&logoColor=white`, href: `https://pypi.org/project/${name}/`, logo: "pypi" },
-        { label: "PyPI downloads per month", src: `https://img.shields.io/pypi/dm/${name}?logo=pypi&logoColor=white`, href: `https://pypi.org/project/${name}/`, logo: "pypi" },
-      ] });
+      out.push(pkg("pypi", inProject, "pyproject.toml"));
     }
   }
   if (existsSync(join(root, "Cargo.toml"))) {
     const toml = readText(root, "Cargo.toml");
     const m = /\[package\][\s\S]*?name\s*=\s*"([^"]+)"/.exec(toml);
-    if (m && !/publish\s*=\s*false/.test(toml)) {
-      const name = m[1];
-      out.push({ registry: "crates", name, file: "Cargo.toml", badges: [
-        { label: "crates.io version", src: `https://img.shields.io/crates/v/${name}?logo=rust&logoColor=white`, href: `https://crates.io/crates/${name}`, logo: "rust" },
-        { label: "crates.io downloads", src: `https://img.shields.io/crates/d/${name}?logo=rust&logoColor=white`, href: `https://crates.io/crates/${name}`, logo: "rust" },
-      ] });
-    }
+    if (m && !/publish\s*=\s*false/.test(toml)) out.push(pkg("crates", m[1], "Cargo.toml"));
   }
   const gemspec = readdirSync(root).find((n) => n.endsWith(".gemspec"));
   if (gemspec) {
     const m = /\.name\s*=\s*["']([^"']+)["']/.exec(readText(root, gemspec));
-    if (m) {
-      const name = m[1];
-      out.push({ registry: "gems", name, file: gemspec, badges: [
-        { label: "gem version", src: `https://img.shields.io/gem/v/${name}?logo=rubygems&logoColor=white`, href: `https://rubygems.org/gems/${name}`, logo: "rubygems" },
-        { label: "gem downloads", src: `https://img.shields.io/gem/dt/${name}?logo=rubygems&logoColor=white`, href: `https://rubygems.org/gems/${name}`, logo: "rubygems" },
-      ] });
-    }
+    if (m) out.push(pkg("gems", m[1], gemspec));
   }
   return out;
 }
