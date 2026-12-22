@@ -94,6 +94,7 @@ describe("where the site is looked for", () => {
 describe("which browser captures", () => {
   it("takes CHROME_PATH when it names a file, else the first usual install path, else none", () => {
     expect(findChrome({ CHROME_PATH: "/x/chrome" }, (p) => p === "/x/chrome")).toBe("/x/chrome");
+    expect(findChrome({ CHROME: "/y/chrome" }, (p) => p === "/y/chrome")).toBe("/y/chrome");
     expect(findChrome({ CHROME_PATH: "/x/gone" }, (p) => p === "/usr/bin/chromium")).toBe("/usr/bin/chromium");
     expect(findChrome({}, () => false)).toBeUndefined();
   });
