@@ -51,7 +51,7 @@ export async function findSite(candidates: string[], fetchImpl: typeof fetch): P
 }
 
 const CHROME_PATHS = [
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
   "/Applications/Chromium.app/Contents/MacOS/Chromium",
   "/usr/bin/google-chrome",
   "/usr/bin/google-chrome-stable",
@@ -60,9 +60,10 @@ const CHROME_PATHS = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
 ];
 
-/** CHROME_PATH when it names a file, else the first browser found at a usual install path. */
+/** CHROME_PATH, else CHROME, when it names a file, else the first browser found at a usual install path. */
 export function findChrome(env: NodeJS.ProcessEnv = process.env, exists: (p: string) => boolean = existsSync): string | undefined {
-  if (env.CHROME_PATH && exists(env.CHROME_PATH)) return env.CHROME_PATH;
+  const named = [env.CHROME_PATH, env.CHROME].find((p) => p && exists(p));
+  if (named) return named;
   return CHROME_PATHS.find((p) => exists(p));
 }
 
