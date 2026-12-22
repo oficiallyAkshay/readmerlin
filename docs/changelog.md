@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 A README hero is now a screenshot of the repository's live site. The new `readmerlin hero` command finds the site (the new `site` field of readmerlin.json, the `homepage` field of package.json, or the GitHub Pages address), captures its first screen with a headless Chrome at 1280 by 800, scale 1, with animations settled, and writes `assets/readme/hero.png` with a sidecar, `hero.capture.json`, that records the address, the viewport, the date and the site commit. A repository with no site gets no hero and one plain line saying so. The new rule visuals/hero-current fails when the picture is missing or when its site commit is more than 30 days older than the repository's newest commit. A hero no longer needs a figurehead spec: visuals/spec-beside skips the hero, the skill no longer asks for figurehead, and a hero SVG that keeps its `<name>.hero.json` still passes as it is. The figurehead drift test is gone. The details are in [the hero reference](reference/hero-spec.md).
 
@@ -9,6 +9,8 @@ The summary line now says `1 fail` and `1 warning` for a count of one, in text a
 `readmerlin check` no longer runs the count commands from the checked repo's readmerlin.json unless you pass the new `--exec` switch, so checking someone else's repo, or following the skill's check step, runs none of its shell commands. This matches the action, which already left them off by default and now passes `--exec` only when its `exec` input is `true`, so the action behaves as before. Anyone who relied on count checks from the command line must add `--exec`. The old `--no-exec` is still accepted and wins over `--exec`.
 
 `check --pages` now finds a README in any letter case, such as `readme.md`, and fails when it finds no page at all instead of passing with nothing checked. badges/registry-present now judges the README only, so a docs page no longer gets a warning about badges the README already carries. `init-workflow` gives each GitHub request its own time limit, so a first request that hangs no longer cuts its fallback short. Check and context now read readmerlin.json through one loader: check no longer stops on a `worksWith` that is not a list, and context stops with the same error as check when the file is not valid JSON.
+
+The new `packageMode` setting serves a published package's README: shape/install-in-words then allows one install line for the package named in the manifest and one example that runs its name or one of its bins, and honesty/root-files stops flagging the workflow folders. The readme-check workflow `init-workflow` writes now pins its checkout to a commit with `persist-credentials: false`, and runs on push only on main, so a pull request commit no longer runs it twice. The checker gives the right result in more cases: a denylisted word inside a link or a file path fails, only a real `<a>` tag counts as an open link, a `maxFindingsPerRule` that is not a number falls back to the default cap, an underlined heading and a heading that is a link both get a correct anchor, and a readmerlin.json field of the wrong type stops the run with an error that names the field. `readmerlin check nope.md` prints `nope.md: not found` with a hint in place of the raw system error, and the help fits in 80 columns.
 
 ## 1.1.0
 
