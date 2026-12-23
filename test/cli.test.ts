@@ -83,6 +83,26 @@ describe("cli: help, version and wrong input", () => {
     expect(command.code).toBe(2);
     expect(command.err).toContain("Unknown command: bogus");
   });
+  it("keeps a usage error to 3 lines or fewer, ending on --help, with 2", async () => {
+    // A 24-row terminal must still show the error: no help text after it.
+    for (const args of [["check", "README.md", "--bogus"], ["chek"], ["bogus"], ["check", "-x"], ["check", "--format"]]) {
+      const r = await cli(args);
+      expect(r.code, args.join(" ")).toBe(2);
+      const lines = r.err.trimEnd().split("\n");
+      expect(lines.length, r.err).toBeLessThanOrEqual(3);
+      expect(lines.at(-1)).toContain("--help");
+      expect(r.err).not.toContain("Commands");
+      expect(r.out).toBe("");
+    }
+  });
+  it("names the option the user meant", async () => {
+    const json = await cli(["check", "README.md", "--json"]);
+    expect(json.err).toContain("Unknown option --json");
+    expect(json.err).toContain("--format json");
+    expect((await cli(["check", "--no-link"])).err).toContain("--no-links");
+    expect((await cli(["chek"])).err).toContain("check");
+    expect((await cli(["bogus"])).err).not.toContain("Did you mean");
+  });
   it("reports a parse failure that is not an Error by its text", async () => {
     vi.doMock("node:util", () => ({ parseArgs: () => {
       throw "not an Error";
