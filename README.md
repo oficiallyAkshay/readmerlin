@@ -4,7 +4,7 @@
   <b>Writes a README a person finishes in a minute, and keeps it true on every merge.</b>
 </p>
 
-<p align="center"><img alt="Your repo feeds three pages on every merge: the README a person reads, and the CONTRIBUTING and docs an agent reads, with every item on them checked" src="assets/readme/hero.svg" width="900"></p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="assets/readme/hero-phone.svg"><img alt="Your repo feeds three pages on every merge: the README a person reads, and the CONTRIBUTING and docs an agent reads, with every item on them checked" src="assets/readme/hero.svg" width="900"></picture></p>
 
 <p align="center">
   <a href="https://codecov.io/gh/oficiallyAkshay/readmerlin"><img alt="coverage" src="https://img.shields.io/codecov/c/github/oficiallyAkshay/readmerlin?logo=codecov&logoColor=white"></a>
