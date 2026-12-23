@@ -81,8 +81,7 @@ describe("badges/count-source", () => {
     const missingFindings = await findingsFor(missing, "badges/count-source");
     expect(missingFindings[0]?.message).toMatch(/has no source command/);
     const failing = repo(HERO.replace('<p align="center"><a href="LICENSE">', badge("vendors") + '\n\n<p align="center"><a href="LICENSE">') + "\n" + QUICK, { "readmerlin.json": JSON.stringify({ counts: { vendors: "exit 1" } }) });
-    const failFindings = await findingsFor(failing, "badges/count-source", { links: false });
-    // exec defaults to true, so the failing command actually runs.
+    const failFindings = await findingsFor(failing, "badges/count-source", { links: false, exec: true });
     expect(failFindings[0]?.message).toMatch(/Source command for "vendors" failed\./);
   });
 });

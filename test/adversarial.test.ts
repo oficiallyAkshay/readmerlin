@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { check } from "../src/check/index.js";
 import { gather } from "../src/context/index.js";
@@ -89,7 +90,7 @@ describe("privacy", () => {
 describe("config", () => {
   it("turns a rule off and honours a count source", async () => {
     const dir = repo(HERO.replace('<a href="LICENSE">', '<a href="docs/v.md"><img alt="vendors" src="https://img.shields.io/badge/vendors-3-6f42c1?logo=databricks"></a><a href="LICENSE">') + "\n" + QUICK + "\nOne thing — another.\n\n" + AGENTS, { "readmerlin.json": JSON.stringify({ rules: { "prose/plain-punctuation": "off" }, counts: { vendors: "echo 3" } }), "docs/v.md": "" });
-    const r = await check(join(dir, "README.md"), { format: "json", links: false });
+    const r = await check(join(dir, "README.md"), { format: "json", links: false, exec: true });
     expect(r.ran).not.toContain("prose/plain-punctuation");
     expect(r.findings.map((f) => f.id)).not.toContain("badges/count-source");
   });
@@ -129,6 +130,18 @@ describe("review regressions", () => {
   it("ignores a dash inside a markdown image alt", async () => {
     const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n![a — b](assets/readme/hero.svg)\n\n" + AGENTS);
     expect(await ids(dir)).not.toContain("prose/plain-punctuation");
+  });
+  it("runs no count-source command when check() gets no exec option", async () => {
+    const dir = repo(HERO.replace('<a href="LICENSE">', '<a href="docs/v.md"><img alt="vendors" src="https://img.shields.io/badge/vendors-3-6f42c1?logo=databricks"></a><a href="LICENSE">') + "\n" + QUICK + "\n" + AGENTS, { "readmerlin.json": JSON.stringify({ counts: { vendors: "touch ran.txt && echo 3" } }), "docs/v.md": "" });
+    const r = await check(join(dir, "README.md"), { format: "json", links: false });
+    const c = r.findings.filter((f) => f.id === "badges/count-source");
+    expect(c.map((f) => f.message)).toEqual(['Count badge "vendors: 3" was not verified, commands are off.']);
+    expect(existsSync(join(dir, "ran.txt"))).toBe(false);
+  });
+  it("fails on a private key header in the README", async () => {
+    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n-----BEGIN " + "OPENSSH PRIVATE KEY-----\n\n" + AGENTS);
+    const r = await check(join(dir, "README.md"), { format: "json", links: false });
+    expect(r.findings.filter((f) => f.id === "privacy/personal-data-clear").map((f) => f.message)).toContain("Key-shaped string in the README.");
   });
   it("keeps count-source commands off with exec false and names a missing config", async () => {
     const dir = repo(HERO.replace('<a href="LICENSE">', '<a href="docs/v.md"><img alt="vendors" src="https://img.shields.io/badge/vendors-3-6f42c1?logo=databricks"></a><a href="LICENSE">') + "\n" + QUICK + "\n" + AGENTS, { "readmerlin.json": JSON.stringify({ counts: { vendors: "echo 99" } }), "docs/v.md": "" });

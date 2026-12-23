@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { check } from "../src/check/index.js";
 import { format } from "../src/check/format.js";
+import { attr } from "../src/check/util.js";
 
 // Review fixes, one small case each, so a defect cannot come back.
 
@@ -53,12 +54,12 @@ describe("badges", () => {
     ].join("\n");
     const counts = { downloads: "echo 1234", "last-7-days": "echo 1200", "Things Here": "echo 5", tests: "echo 1204" };
     const dir = repo(HERO.replace('<p align="center"><a href="LICENSE">', rows + '\n\n<p align="center"><a href="LICENSE">') + "\n" + QUICK, { "readmerlin.json": JSON.stringify({ counts }) });
-    const f = await ids(dir);
+    const f = await ids(dir, { exec: true });
     expect(f).not.toContain("badges/count-source");
     expect(f).not.toContain("badges/live-status");
     expect(f).not.toContain("badges/claims-backed");
     const wrong = repo(HERO.replace('<p align="center"><a href="LICENSE">', badge("https://img.shields.io/badge/downloads-1.2k-blue?logo=npm") + '\n\n<p align="center"><a href="LICENSE">') + "\n" + QUICK, { "readmerlin.json": JSON.stringify({ counts: { downloads: "echo 1300" } }) });
-    expect((await of(wrong, "badges/count-source"))[0]?.message).toContain("source says 1300");
+    expect((await of(wrong, "badges/count-source", { exec: true }))[0]?.message).toContain("source says 1300");
   });
   it("splits a badge row on <br>", async () => {
     const four = Array(4).fill(badge("https://img.shields.io/badge/license-MIT-blue?logo=x")).join("\n  ");
@@ -329,5 +330,13 @@ describe("a pages hero drifting from its spec", () => {
     expect(await ids(dir)).not.toContain("visuals/spec-agrees");
     writeFileSync(join(dir, "assets/readme/hero.hero.json"), JSON.stringify({ ...spec, source: "nonsense source", edge: "NONSENSE EDGE" }));
     expect((await of(dir, "visuals/spec-agrees")).map((x) => x.message).join(" ")).toMatch(/nonsense source/);
+  });
+});
+
+describe("check/util attr", () => {
+  it("reads the attribute itself, never one whose name ends in it", () => {
+    expect(attr('<rect stroke-width="2" width="500">', "width")).toBe("500");
+    expect(attr('<img data-src="lazy.png" src="real.png">', "src")).toBe("real.png");
+    expect(attr('<rect stroke-width="2">', "width")).toBeUndefined();
   });
 });
