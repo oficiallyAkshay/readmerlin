@@ -27,12 +27,13 @@ runs:
         RM_EXEC: ${{ inputs.exec }}
       run: |
         set -euo pipefail
+        # ${FLAGS[@]+...} expands an empty array safely: bash 3.2 on macOS runners aborts on "${FLAGS[@]}" under set -u.
         FLAGS=()
         [ "$RM_LINKS" = "true" ] || FLAGS+=(--no-links)
         [ "$RM_EXEC" != "true" ] || FLAGS+=(--exec)
         # The script the skill carries, from this action's own checkout: the commit you pin is the code that runs.
         if [ "$RM_PAGES" = "true" ]; then
-          node "$GITHUB_ACTION_PATH/skills/readmerlin/scripts/readmerlin.mjs" check --pages --format github "${FLAGS[@]}"
+          node "$GITHUB_ACTION_PATH/skills/readmerlin/scripts/readmerlin.mjs" check --pages --format github ${FLAGS[@]+"${FLAGS[@]}"}
         else
-          node "$GITHUB_ACTION_PATH/skills/readmerlin/scripts/readmerlin.mjs" check "$RM_PATH" --format github "${FLAGS[@]}"
+          node "$GITHUB_ACTION_PATH/skills/readmerlin/scripts/readmerlin.mjs" check "$RM_PATH" --format github ${FLAGS[@]+"${FLAGS[@]}"}
         fi
