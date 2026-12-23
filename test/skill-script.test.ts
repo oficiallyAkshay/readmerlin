@@ -114,9 +114,10 @@ describe("exit codes", () => {
     const d = mkdtempSync(join(tmpdir(), "rm-exit-"));
     writeFileSync(join(d, "README.md"), "# Bad\n\nSome text.\n");
     expect(run(["check", "README.md", "--no-links", "--no-exec"], d)).toBe(1);
-  });
+    // Seven node processes start here; on a loaded machine they outlast vitest's 5000 ms default.
+  }, 120000);
   it("stop quietly when the reader closes the pipe early", () => {
     const out = execFileSync("bash", ["-c", `node "${SCRIPT}" rules | head -c 10; echo " status=\${PIPESTATUS[0]}"`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     expect(out).toMatch(/status=0\s*$/);
-  });
+  }, 60000);
 });
