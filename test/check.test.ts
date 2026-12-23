@@ -48,8 +48,11 @@ describe("honesty/comparison-links", () => {
   it("passes a header that names its owner/repo", async () => {
     expect(await run("[acme/tool](https://github.com/acme/tool)")).toEqual([]);
   });
-  it("warns on a header that drops the owner", async () => {
-    expect((await run("[tool](https://github.com/acme/tool)"))[0]?.message).toMatch(/does not name its repo as acme\/tool/);
+  it("passes a short header whose link names the owner/repo", async () => {
+    expect(await run("[tool](https://github.com/acme/tool)")).toEqual([]);
+  });
+  it("warns on a header that names another repo", async () => {
+    expect((await run("[other](https://github.com/acme/tool)"))[0]?.message).toMatch(/does not name its repo as acme\/tool/);
   });
 });
 

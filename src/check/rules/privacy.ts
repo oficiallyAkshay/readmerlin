@@ -95,11 +95,11 @@ export const comparisonLinks: Rule = {
       ...columns(t).flatMap((c) => {
         const text = toString(c).trim();
         const href = linkOf(c);
-        const repair = "Head every column with the full owner/repo name, linked, this project's included. Check every cell against that repo's README.";
+        const repair = "Head every column with the repo name, linked to its owner/repo, this project's included. Check every cell against that repo's README.";
         if (!href) return [{ message: `Comparison column "${text}" is not a link.`, line: c.position?.start.line, repair }];
         // A repo link names its owner and repo in the header, so the reader sees whose project each column is.
         const repo = /^https?:\/\/(?:www\.)?(?:github\.com|gitlab\.com|codeberg\.org)\/([^/\s]+\/[^/\s#?]+)/i.exec(href)?.[1]?.replace(/\.git$/i, "");
-        if (repo && text.toLowerCase() !== repo.toLowerCase()) return [{ message: `Comparison column "${text}" does not name its repo as ${repo}.`, line: c.position?.start.line, repair }];
+        if (repo && ![repo, repo.split("/")[1]].some((n) => n.toLowerCase() === text.toLowerCase())) return [{ message: `Comparison column "${text}" does not name its repo as ${repo}.`, line: c.position?.start.line, repair }];
         return [];
       }),
     ]),
@@ -112,7 +112,12 @@ function specFindings(t: Table, root: string, spec: { repos?: string[]; rows?: s
   if (spec?.repos?.length) {
     const self = remoteOf(root);
     const want = [self.owner && self.name ? `${self.owner}/${self.name}` : "", ...spec.repos].map((x) => x.toLowerCase());
-    const got = columns(t).map((c) => toString(c).trim().toLowerCase());
+    // A short heading, such as "lychee", counts as its owner/repo when its link points there.
+    const got = columns(t).map((c) => {
+      const text = toString(c).trim().toLowerCase();
+      const hit = want.find((w) => w.split("/")[1] === text && linkOf(c)?.toLowerCase().includes(`/${w}`));
+      return hit ?? text;
+    });
     if (want[0] === "") want.shift(), got.shift();
     if (want.join("|") !== got.join("|")) out.push({ message: `Comparison columns are ${got.join(", ")}, the spec says ${want.join(", ")}.`, line: t.position?.start.line, repair });
   }
