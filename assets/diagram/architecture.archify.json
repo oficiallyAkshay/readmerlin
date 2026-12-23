@@ -4,6 +4,7 @@
   "meta": {
     "title": "readmerlin: code gathers and checks, the agent writes",
     "locale": "en",
+    "output": "architecture.html",
     "quality_profile": "showcase",
     "legend": {
       "mode": "auto",
@@ -21,7 +22,7 @@
           "label": "Agent judgment"
         },
         "messagebus": {
-          "label": "Peer skill the agent calls"
+          "label": "Peer skill"
         },
         "frontend": {
           "label": "Deliverable"
@@ -34,115 +35,113 @@
       "id": "repo",
       "type": "external",
       "label": "Your repo",
-      "sublabel": "SKILL.md, manifests",
+      "sublabel": "SKILL.md, manifest",
       "pos": [
         32,
         60
       ],
       "size": [
-        164,
-        62
+        196,
+        66
       ]
     },
     {
       "id": "agent",
       "type": "external",
       "label": "Your agent",
-      "sublabel": "Claude Code, Cursor, Codex",
+      "sublabel": "Claude Code, Codex",
       "pos": [
         32,
         220
       ],
       "size": [
-        164,
-        62
+        196,
+        66
       ]
     },
     {
       "id": "context",
       "type": "backend",
       "label": "context",
-      "sublabel": "what the repo offers",
+      "sublabel": "what the repo has",
       "pos": [
-        262,
+        272,
         60
       ],
       "size": [
-        164,
-        62
+        196,
+        66
       ]
     },
     {
       "id": "rules",
       "type": "database",
       "label": "rules",
-      "sublabel": "carried by the skill",
+      "sublabel": "in the skill",
       "pos": [
-        262,
+        272,
         220
       ],
       "size": [
-        164,
-        62
+        196,
+        66
       ]
     },
     {
       "id": "write",
       "type": "cloud",
       "label": "The agent writes",
-      "sublabel": "value first, your words kept",
+      "sublabel": "your words kept",
       "pos": [
-        492,
+        512,
         140
       ],
       "size": [
-        176,
-        62
-      ],
-      "tag": "judgment"
+        196,
+        66
+      ]
     },
     {
       "id": "visuals",
       "type": "messagebus",
-      "label": "herofold + Archify",
-      "sublabel": "hero and diagram from specs",
+      "label": "Archify",
+      "sublabel": "draws the diagram",
       "pos": [
-        492,
+        512,
         300
       ],
       "size": [
-        176,
-        62
+        196,
+        66
       ]
     },
     {
       "id": "readme",
       "type": "frontend",
       "label": "README.md",
-      "sublabel": "plus two SVGs",
+      "sublabel": "plus the diagram",
       "pos": [
-        734,
+        752,
         140
       ],
       "size": [
-        164,
-        62
+        196,
+        66
       ]
     },
     {
       "id": "check",
       "type": "backend",
       "label": "check",
-      "sublabel": "rules, off / warn / fail",
+      "sublabel": "loops until clean",
       "pos": [
-        964,
+        992,
         140
       ],
       "size": [
-        164,
-        62
-      ],
-      "tag": "loops until clean"
+        196,
+        66
+      ]
     },
     {
       "id": "action",
@@ -150,12 +149,12 @@
       "label": "CI action",
       "sublabel": "every push, weekly",
       "pos": [
-        964,
+        992,
         300
       ],
       "size": [
-        164,
-        62
+        196,
+        66
       ]
     }
   ],
@@ -177,14 +176,12 @@
     {
       "id": "repo-context",
       "from": "repo",
-      "to": "context",
-      "label": "read"
+      "to": "context"
     },
     {
       "id": "agent-write",
       "from": "agent",
       "to": "write",
-      "label": "runs the skill",
       "variant": "emphasis"
     },
     {
@@ -215,7 +212,6 @@
       "id": "visuals-readme",
       "from": "visuals",
       "to": "readme",
-      "label": "SVGs",
       "variant": "dashed",
       "fromSide": "right",
       "toSide": "bottom"
@@ -248,7 +244,7 @@
       "title": "Agent",
       "items": [
         "Writes with the model you already pay for",
-        "Draws through two peer skills"
+        "Draws the diagram through Archify, a peer skill"
       ]
     }
   ]
