@@ -10,6 +10,9 @@ export default defineConfig({
   },
   test: {
     include: ["test/**/*.test.ts"],
+    // Many tests start node processes; beside 20 busy processes a dozen of them outlast the 5000 ms
+    // default. 60000 ms holds under that load and still stops a real hang.
+    testTimeout: 60000,
     coverage: {
       provider: "v8",
       // Every source file counts toward the bar, including one no test imports.
