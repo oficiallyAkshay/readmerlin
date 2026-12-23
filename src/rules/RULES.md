@@ -41,7 +41,7 @@ Hero, Features, In action, Fit, How it compares, Security and limits, Badges, in
 - The hero graphic comes next, at width 900. Badge rows go below the graphic.
 - The hero graphic is the first screen of the repo's live site, captured at a fixed size by `readmerlin hero`: the real product at real proportions. It is recaptured when the site moves on, and the check fails a capture more than 30 days behind the repo's newest commit.
 - Badge row: licence, downloads or clones, and the product's own live numbers. A repo with no registry package carries a clone count from clonometer, since clones are its only count; a published package lets its downloads badge do that job. The row follows the repo's shape, as `readmerlin context` prints it, so a clone badge ships before its first count exists. A badge that states a category, such as "agent skill", carries no fact and stays off.
-- Works-with row: badge rows under the first, each opening with the plain words "Works with" once, then one badge per host the skill runs in, each linked to that host, six to a row at most and split evenly. The hosts come from readmerlin.json `worksWith`, or from the hosts context detects.
+- Works-with row: one row under the first, opening with the plain words "Works with" once, then one badge per host the skill runs in, each with a logo and linked to that host. Eight hosts at most. The hosts come from readmerlin.json `worksWith`, or from the hosts context detects.
 - Number format in a badge: short form above a thousand, such as 1.2k. The label carries the unit.
 - A badge from a host with no shields.io mirror, such as the OpenSSF Best Practices badge, the Scorecard badge or a codecov.io badge, is still a badge: it counts in the badge row and the row-length limit, and never counts as a second hero visual. It carries no logo parameter, since none exists for that host, so the logo rule leaves it alone.
 - The install step is one plain sentence in Fit, for a repo that has one. The product's own page carries it in CONTRIBUTING instead, and drops Fit when the page itself is the proof and the scope is obvious.
@@ -73,7 +73,7 @@ Hero, Features, In action, Fit, How it compares, Security and limits, Badges, in
 ### How it compares
 
 - Columns are the real alternatives. The product is the first column. When readmerlin.json holds a compare spec, its repos are the columns and its rows are the rows, in order.
-- Every column header is the full owner/repo name as a link, the product's own included.
+- Every column header is the repo's name as a link to its owner/repo page, the product's own included. A short name keeps the table inside a phone column.
 - Row labels are objective nouns: Installation, Storage, Output, Token.
 - A boolean cell is ✅ or ❌. Any other cell is one or two words: the form the tool ships in, such as Skill, pip, npm or Binary, never a phrase with a verb. A check that covers only part says which part, such as "Anchors only". A cell that names a thing says None when there is none, never ❌. A cell that depends on the user says so: "Your agent" for a tool that uses whichever model the user runs, "Optional" for one that works with or without a model.
 - Verify every cell against the other project's README before it ships.

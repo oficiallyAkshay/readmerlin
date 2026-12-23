@@ -10,6 +10,7 @@
     "OpenClaw",
     "Hermes Agent"
   ],
+  "maxBadgesPerRow": 8,
   "headingAllowlist": [
     "readmerlin",
     "Archify",
