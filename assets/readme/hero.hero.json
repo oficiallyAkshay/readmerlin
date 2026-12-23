@@ -11,8 +11,8 @@
   "source": "your repo",
   "edge": "ON EVERY MERGE",
   "tiers": [
-    { "label": "README", "colour": "#2563eb", "reader": "person", "items": ["what it does", "picture", "features", "fit", "security", "compares", "etc."] },
-    { "label": "CONTRIBUTING", "colour": "#7c3aed", "reader": "agent", "items": ["commands", "settings", "workflows", "badge recipes", "how it fits", "order of work", "etc."] },
-    { "label": "docs", "colour": "#0d9488", "reader": "agent", "items": ["guides", "reference", "rule ids", "examples", "benchmarks", "changelog", "etc."] }
+    { "label": "README", "colour": "#2563eb", "reader": "person", "items": ["what it does", "picture", "features", "fit", "security", "compares"] },
+    { "label": "CONTRIBUTING", "colour": "#7c3aed", "reader": "agent", "items": ["commands", "settings", "workflows", "badge recipes", "how it fits", "order of work"] },
+    { "label": "docs", "colour": "#0d9488", "reader": "agent", "items": ["write a README", "keep it true", "check", "settings", "rule ids", "changelog"] }
   ]
 }
