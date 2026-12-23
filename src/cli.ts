@@ -53,12 +53,46 @@ function parse() {
   });
 }
 
+const COMMANDS = ["context", "rules", "check", "init-workflow", "hero"];
+const OPTIONS = ["format", "config", "pages", "no-links", "exec", "no-exec", "clones", "version", "help"];
+const FORMAT_NAMES = ["json", "md", "text", "github"];
+
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** The closest name, when it is at most 2 edits away. */
+function nearest(word: string, names: string[]): string | undefined {
+  const best = names.map((n) => ({ n, d: distance(word, n) })).sort((x, y) => x.d - y.d)[0];
+  return best.d <= 2 ? best.n : undefined;
+}
+
+/** A usage error in at most 3 lines, so it stays on a 24-row terminal: what was wrong, the nearest right input, --help. */
+function usageError(what: string, meant?: string): void {
+  console.error([what, ...(meant ? [`Did you mean ${meant}?`] : []), "Run readmerlin --help for every command and option."].join("\n"));
+  process.exitCode = 2;
+}
+
+function optionError(err: unknown): void {
+  const text = err instanceof Error ? err.message : String(err);
+  const option = /^Unknown option '(-[^']+)'/.exec(text)?.[1];
+  if (!option) return usageError(text.split(". ")[0].replace(/\.?$/, "."));
+  const name = option.replace(/^-+/, "");
+  const close = nearest(name, OPTIONS);
+  usageError(`Unknown option ${option}.`, FORMAT_NAMES.includes(name) ? `--format ${name}` : close && `--${close}`);
+}
+
 let parsed: ReturnType<typeof parse>;
 try {
   parsed = parse();
 } catch (err) {
-  console.error(`${err instanceof Error ? err.message : String(err)}\n\n${HELP}`);
-  process.exitCode = 2;
+  optionError(err);
   parsed = { values: { help: true }, positionals: ["help"] } as never;
 }
 const { values, positionals } = parsed;
@@ -99,7 +133,7 @@ async function main(): Promise<number> {
     case "hero":
       return runHero(target ?? process.cwd());
     default:
-      console.error(`Unknown command: ${command}\n\n${HELP}`);
+      usageError(`Unknown command: ${command}.`, nearest(command, COMMANDS));
       return 2;
   }
 }
