@@ -66,6 +66,14 @@ describe("compare spec", () => {
     expect(msgs.some((m) => /columns are acme\/other, the spec says acme\/tool/.test(m))).toBe(true);
     expect(msgs.some((m) => /rows are output, the spec says output, model/.test(m))).toBe(true);
   });
+  it("keeps a short heading as written when it has no link", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rm-"));
+    writeFileSync(join(dir, "readmerlin.json"), JSON.stringify({ compare: { repos: ["acme/tool"] } }));
+    const f = join(dir, "README.md");
+    writeFileSync(f, `# t\n\n**b**\n\nc\n\n## How it compares\n\n| | [me/t](https://github.com/me/t) | tool |\n| --- | --- | --- |\n| Output | Pages | Pages |\n`);
+    const msgs = (await check(f, { format: "json", links: false, repoRoot: dir })).findings.filter((x) => x.id === "honesty/comparison-links").map((x) => x.message);
+    expect(msgs.some((m) => /columns are tool, the spec says acme\/tool/.test(m))).toBe(true);
+  });
 });
 
 describe("works-with row", () => {
