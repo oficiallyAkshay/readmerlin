@@ -47,10 +47,10 @@ A count badge such as `downloads-1.2k` needs a source in `readmerlin.json` under
 ## How it fits together
 
 <p align="center">
-  <img alt="Your repo and your agent feed context and rules into the agent's writing step; two peer skills draw the visuals; the README goes through check until clean, and the CI action runs the same check on every push" src="../assets/diagram/architecture.svg" width="900">
+  <img alt="Your repo and your agent feed context and rules into the agent's writing step; Archify, a peer skill, draws the diagram; the README goes through check until clean, and the CI action runs the same check on every push" src="../assets/diagram/architecture.svg" width="900">
 </p>
 
-Code gathers and checks. The agent does the writing. The diagram is rebuilt with `node scripts/archify-svg.mjs <archify checkout>/archify assets/diagram/architecture.archify.json assets/diagram/architecture.svg`, using [Archify](https://github.com/tt-a1i/archify).
+Code gathers and checks. The agent writes. The diagram is rebuilt with [Archify](https://github.com/tt-a1i/archify) at commit `1a55ac681464610c85fa416beb6d458ac9e802d8` (2026-09-19; newer commits refuse this layout): check that commit out, then run `node scripts/archify-svg.mjs <archify checkout>/archify assets/diagram/architecture.archify.json assets/diagram/architecture.svg` from the repo root. The script raises every label to the size that reads 12 px at the 900 px the page shows, and sets a system monospace font, since a page font never reaches an SVG shown through an image tag.
 
 ## The hero
 
