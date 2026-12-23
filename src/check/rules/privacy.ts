@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
 import type { Table, TableCell } from "mdast";
+import { CREDENTIAL_SOURCE } from "../../credentials.js";
 import { remoteOf } from "../../context/git.js";
 import { stabilize } from "../../text.js";
 import { proseLines } from "../util.js";
@@ -206,7 +207,7 @@ export const denylist: Rule = {
 const EMAIL_RE = /(?<![\w/])([\w.+-]+)@([\w-]+(?:\.[\w-]+)*\.[a-z]{2,})(?![\w:/])/gi;
 const SAFE_EMAIL = /@(example\.(com|org|net)|.*\.invalid|users\.noreply\.github\.com)$/i;
 const HOME_RE = /(^|[\s"'(=:`])(\/Users\/[\w.-]+|\/home\/[\w.-]+|[A-Z]:\\Users\\[\w.-]+)(?=[\/\s"'`)]|$)/;
-const KEY_RE = /\b(sk-(ant-)?[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
+const KEY_RE = new RegExp(CREDENTIAL_SOURCE);
 
 export const pii: Rule = {
   id: "privacy/personal-data-clear",

@@ -39,14 +39,14 @@ describe("badges/count-source: large and small numbers, and a non-numeric source
   const badge = (label: string, shown: string) => `<a href="LICENSE"><img alt="x" src="https://img.shields.io/badge/${label}-${shown}-6f42c1?logo=x"></a>`;
   it("matches a million-scale count and a small plain count", async () => {
     const dir = repo(HERO.replace('<p align="center"><a href="LICENSE">', badge("downloads", "1.2m") + '\n\n<p align="center"><a href="LICENSE">') + "\n" + QUICK, { "readmerlin.json": JSON.stringify({ counts: { downloads: "echo 1200000" } }) });
-    expect(await idsOf(dir)).not.toContain("badges/count-source");
+    expect(await idsOf(dir, { exec: true })).not.toContain("badges/count-source");
     // The source prints "42.0" (not "42"), so the direct-string check fails and the plain, sub-1000 branch of short() runs.
     const small = repo(HERO.replace('<p align="center"><a href="LICENSE">', badge("things", "42") + '\n\n<p align="center"><a href="LICENSE">') + "\n" + QUICK, { "readmerlin.json": JSON.stringify({ counts: { things: "echo 42.0" } }) });
-    expect(await idsOf(small)).not.toContain("badges/count-source");
+    expect(await idsOf(small, { exec: true })).not.toContain("badges/count-source");
   });
   it("shows the raw source text when it has no digits at all", async () => {
     const dir = repo(HERO.replace('<p align="center"><a href="LICENSE">', badge("things", "42") + '\n\n<p align="center"><a href="LICENSE">') + "\n" + QUICK, { "readmerlin.json": JSON.stringify({ counts: { things: "echo not-a-number" } }) });
-    const f = await findingsFor(dir, "badges/count-source");
+    const f = await findingsFor(dir, "badges/count-source", { exec: true });
     expect(f[0]?.message).toMatch(/source says not-a-number/);
   });
 });

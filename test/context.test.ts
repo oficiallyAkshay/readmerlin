@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolve } from "node:path";
 import { gather } from "../src/context/index.js";
-import { README_CAP, toMarkdown } from "../src/context/markdown.js";
+import { README_CAP, mask, toMarkdown } from "../src/context/markdown.js";
 
 const FIX = resolve(__dirname, "fixtures/skill-repo");
 
@@ -175,5 +175,18 @@ describe("badge row, own page and compare spec", () => {
     const md = toMarkdown(c);
     expect(md).toContain("drops In action and Fit");
     expect(md).toContain("- Rows, in order: Output");
+  });
+});
+
+describe("context mask", () => {
+  // Built at run time, so no key-shaped literal sits in the source.
+  const google = "AI" + "za" + "Q".repeat(35);
+  const slack = "xo" + "xs-" + "1".repeat(12);
+  const header = "-----BEGIN " + "RSA PRIVATE KEY-----";
+  it("hides every shape the privacy rule fails on: a Google API key, a Slack session token and a private key header", () => {
+    for (const secret of [google, slack, header]) expect(mask(`value ${secret} end`)).toBe("value <hidden> end");
+  });
+  it("leaves a word that only holds a key prefix alone", () => {
+    expect(mask("a risk-assessment-tool")).toBe("a risk-assessment-tool");
   });
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+The `context` command now hides a Google API key, a Slack session token and a private key header, the same credential shapes the privacy check fails on; both read one list, and a word such as `risk-assessment` is no longer masked. The privacy check now also catches a private key header at the start of a line. A size read from an `<img>` or SVG tag no longer comes from a longer attribute that ends in the same name, so `stroke-width` no longer stands in for `width` and `data-src` no longer stands in for `src`. A program that calls `check()` without an `exec` option now runs no count command, the same as the command line without `--exec`.
+
 ## 1.2.0
 
 A README hero is now a screenshot of the repository's live site. The new `readmerlin hero` command finds the site (the new `site` field of readmerlin.json, the `homepage` field of package.json, or the GitHub Pages address), captures its first screen with a headless Chrome at 1280 by 800, scale 1, with animations settled, and writes `assets/readme/hero.png` with a sidecar, `hero.capture.json`, that records the address, the viewport, the date and the site commit. A repository with no site gets no hero and one plain line saying so. The new rule visuals/hero-current fails when the picture is missing or when its site commit is more than 30 days older than the repository's newest commit. A hero no longer needs a figurehead spec: visuals/spec-beside skips the hero, the skill no longer asks for figurehead, and a hero SVG that keeps its `<name>.hero.json` still passes as it is. The figurehead drift test is gone. The details are in [the hero reference](reference/hero-spec.md).

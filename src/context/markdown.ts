@@ -1,3 +1,4 @@
+import { CREDENTIAL_SOURCE } from "../credentials.js";
 import type { RepoContext } from "./types.js";
 
 // A value stays on its line: a multi-line description cannot open a heading or a list item of its own.
@@ -5,8 +6,8 @@ const one = (v: string | number | undefined) => String(v ?? "").replace(/\s+/g, 
 const line = (label: string, v: string | number | undefined) => (v === undefined || v === "" ? "" : `- ${label}: ${one(v)}\n`);
 
 // A value that looks like a credential is shown masked. The agent has the file if it needs the value.
-const SECRET_RE = /(sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|AKIA[A-Z0-9]{12,}|xox[abpr]-[A-Za-z0-9-]{8,}|([?&](?:token|key|api_key|apikey|secret|password)=)[^&\s]+)/gi;
-export const mask = (v: string): string => v.replace(SECRET_RE, (m, _a, prefix) => (prefix ? `${prefix}<hidden>` : "<hidden>"));
+const SECRET_RE = new RegExp(`${CREDENTIAL_SOURCE}|([?&](?:token|key|api_key|apikey|secret|password)=)[^&\\s]+`, "gi");
+export const mask = (v: string): string => v.replace(SECRET_RE, (m, prefix) => (prefix ? `${prefix}<hidden>` : "<hidden>"));
 
 export const README_CAP = 60_000;
 
