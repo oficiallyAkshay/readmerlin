@@ -9,7 +9,7 @@ metadata:
 
 # readmerlin
 
-Write or check a repo's README, CONTRIBUTING and docs. The wording of every writing rule lives in the rules command, and only there.
+Write or check a repo's README, CONTRIBUTING and docs. Every writing rule lives in `readmerlin rules`, and only there.
 
 ## The script
 
@@ -17,19 +17,19 @@ Everything below runs one script that sits beside this file, at `scripts/readmer
 
 ## Steps
 
-Each step is an action and a command. For how to write the result, run `readmerlin rules` and follow it.
+Each step is an action and a command. The wording of each rule the steps follow is in `readmerlin rules`.
 
-1. Gather. Run `readmerlin context --format md` and read what it prints.
+1. Gather. Run `readmerlin context --format md` and read what it prints. When it says this is the product's own page, follow that. Do not walk the source tree.
 2. Read the rules. Run `readmerlin rules` and read all of it.
-3. Scope. Write the Fit part from the rules.
-4. Show it. Find one real result the product produced and commit its file for In action.
-5. Capture the hero. Run `readmerlin hero`. When it says the repo has no site, write no hero picture and tell the user so.
-6. Write the parts in the order the rules give.
-7. Compare. Read each compared repo's README online and verify every cell before it ships.
-8. Move the rest to `.github/CONTRIBUTING.md` and `AGENTS.md`, as the rules say. Draw the diagram with Archify.
-9. Write the docs under `docs/`: a guide per workflow the context found and a reference page per command, read from the command file the context lists.
-10. Check. Run `readmerlin check --pages` and fix every fail until clean. Mention each warning to the user.
-11. Count. For a repo with no registry package, offer `readmerlin init-workflow --clones`. Tell the user it needs a TRAFFIC_TOKEN secret, a fine-grained token on that repository with Contents write and Administration read.
+3. Scope. Write the Fit part.
+4. Show it. Find the result for In action and commit its file.
+5. Capture the hero. Run `readmerlin hero`. When it says the repo has no site, write no hero picture and tell the user so. How the capture works is in [the hero reference](https://github.com/oficiallyAkshay/readmerlin/blob/main/docs/reference/hero-spec.md).
+6. Write the parts.
+7. Compare. Read each compared repo's README online and fill the table.
+8. Move the rest to `.github/CONTRIBUTING.md` and `AGENTS.md`. Draw the architecture diagram with Archify.
+9. Write the docs under `docs/`, one page each. Read each command's page from the command file the context lists, and link each page back to the README.
+10. Check. Run `readmerlin check --pages` and fix every fail. Repeat until clean, and show the user only a page that checks clean. Warnings are judgment calls; mention them, do not silently accept them.
+11. Count. For a repo with no registry package, offer `readmerlin init-workflow --clones`: it writes the clonometer workflow pinned to a commit and prints the badge recipes. Tell the user it needs a TRAFFIC_TOKEN secret, a fine-grained token on that repository with Contents write and Administration read.
 
 ## Staying current
 
