@@ -55,6 +55,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Scans only the commits a pull request or push adds, with the general
+      # rules only: no private list, hash or secret. It is a step here, not a
+      # job, so the run has the same number of jobs as before.
+      - name: leak guard
+        uses: oficiallyAkshay/spillproof@f111f517e6447d79d2fe1494180a2c7cb52fae0e # v0.2.0
+
   # pinact has no pre-commit hook of its own to pin to, so it runs in its
   # own job, beside the others rather than after them: every `uses:` must be
   # a full commit SHA, and that SHA must actually be the commit the trailing
