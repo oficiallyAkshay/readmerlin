@@ -103,6 +103,12 @@ jobs:
             sleep 10
             if [ -n "$(waiting)" ]; then sleep 15; ids=$(waiting); break; fi
           done
+          # No run to approve leaves auto-merge armed and blocked behind
+          # green checks, so fail loudly instead.
+          if [ -z "$ids" ]; then
+            echo "::error::pushed ${sha} but found no run waiting for approval"
+            exit 1
+          fi
           for id in $ids; do
             gh api -X POST "repos/${GH_REPO}/actions/runs/${id}/approve"
           done
