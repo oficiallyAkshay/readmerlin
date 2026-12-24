@@ -66,7 +66,7 @@ npm test
 npm run check
 ```
 
-Rules live in `src/check/rules`, a few groups per file; the id prefix names the group. A rule has an id of the form `group/name`, a default level, a one-line description and a `run` that returns findings with a repair line. Add a test beside the others in `test`, building its sample repository with the shared helpers in `test/repo.ts`, update the rule count in `test/skill-script.test.ts` and in the "57 rules" line of [the docs index](../docs/README.md), and commit the rebuilt script: `npm run build` writes it, and the tests fail while it is stale.
+Rules live in `src/check/rules`, a few groups per file; the id prefix names the group. A rule has an id of the form `group/name`, a default level, a one-line description and a `run` that returns findings with a repair line. Add a test beside the others in `test`, building its sample repository with the shared helpers in `test/repo.ts`, update the rule count in `test/skill-script.test.ts` and commit the rebuilt script: `npm run build` writes it, and the tests fail while it is stale.
 
 Things learned the hard way:
 
@@ -80,7 +80,7 @@ Things learned the hard way:
 ## What the shape learned
 
 - A README is judged by a person in a minute and read in full by an agent. The person gets the README; the agent gets CONTRIBUTING and docs, kept true together on every merge.
-- Value stated as a mechanism is not value. "57 rules" says nothing until it says "read in a minute".
+- Value stated as a mechanism is not value. A bare rule count says nothing until it says "read in a minute".
 - Scope, proof and limits are each worth their own section: Fit for who it is for, In action for a real result, Security and limits for the credential, the checklist and the defaults together.
 - A hero is designed before it is diagrammed: a headline that states the value earns more attention than a bigger picture.
 - Badges earn their place by adoption and licence. A language version or a rule count is not a fact a reader acts on.
