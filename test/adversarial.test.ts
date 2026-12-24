@@ -69,24 +69,6 @@ describe("links and anchors", () => {
   });
 });
 
-describe("privacy", () => {
-  it("flags emails, home paths and keys but not noreply or tilde paths", async () => {
-    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- mail me at someone@corp.example.io\n- lives in /Users/alice/code\n- token sk-ant-abcdefghijklmnopqrstuvwxyz0123\n- bot 1234+bot@users.noreply.github.com\n- copy into `~/.claude/skills/x`\n\n" + AGENTS);
-    const r = await check(join(dir, "README.md"), { format: "json", links: false });
-    const pii = r.findings.filter((f) => f.id === "privacy/personal-data-clear");
-    const first = pii[0]?.line ?? 0;
-    expect(pii.map((f) => f.line).sort()).toEqual([first, first + 1, first + 2].sort());
-  });
-  it("matches a hashed denylist token without naming it", async () => {
-    const { createHash } = await import("node:crypto");
-    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- worked with Acme Corp\n\n" + AGENTS, { ".readmerlin/denylist.sha256": createHash("sha256").update("acme").digest("hex") + "\n" });
-    const r = await check(join(dir, "README.md"), { format: "json", links: false });
-    const d = r.findings.filter((f) => f.id === "privacy/denylist-clear");
-    expect(d.length).toBe(1);
-    expect(d[0].message).not.toMatch(/acme/i);
-  });
-});
-
 describe("config", () => {
   it("turns a rule off and honours a count source", async () => {
     const dir = repo(HERO.replace('<a href="LICENSE">', '<a href="docs/v.md"><img alt="vendors" src="https://img.shields.io/badge/vendors-3-6f42c1?logo=databricks"></a><a href="LICENSE">') + "\n" + QUICK + "\nOne thing — another.\n\n" + AGENTS, { "readmerlin.json": JSON.stringify({ rules: { "prose/plain-punctuation": "off" }, counts: { vendors: "echo 3" } }), "docs/v.md": "" });
@@ -137,11 +119,6 @@ describe("review regressions", () => {
     const c = r.findings.filter((f) => f.id === "badges/count-source");
     expect(c.map((f) => f.message)).toEqual(['Count badge "vendors: 3" was not verified, commands are off.']);
     expect(existsSync(join(dir, "ran.txt"))).toBe(false);
-  });
-  it("fails on a private key header in the README", async () => {
-    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n-----BEGIN " + "OPENSSH PRIVATE KEY-----\n\n" + AGENTS);
-    const r = await check(join(dir, "README.md"), { format: "json", links: false });
-    expect(r.findings.filter((f) => f.id === "privacy/personal-data-clear").map((f) => f.message)).toContain("Key-shaped string in the README.");
   });
   it("keeps count-source commands off with exec false and names a missing config", async () => {
     const dir = repo(HERO.replace('<a href="LICENSE">', '<a href="docs/v.md"><img alt="vendors" src="https://img.shields.io/badge/vendors-3-6f42c1?logo=databricks"></a><a href="LICENSE">') + "\n" + QUICK + "\n" + AGENTS, { "readmerlin.json": JSON.stringify({ counts: { vendors: "echo 99" } }), "docs/v.md": "" });

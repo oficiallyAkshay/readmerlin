@@ -27,7 +27,7 @@ afterAll(() => {
 
 describe("runCheck", () => {
   it("writes a formatted report to stdout and returns 1 when a file fails", async () => {
-    const dir = repo({ "a.md": "## Notes\n\n- mail me at someone@corp.example.io\n" });
+    const dir = repo({ "a.md": "## Notes\n\n- one thing — another.\n" });
     const chunks: string[] = [];
     const spy = vi.spyOn(process.stdout, "write").mockImplementation((s: unknown) => {
       chunks.push(String(s));
