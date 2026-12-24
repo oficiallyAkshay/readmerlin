@@ -177,6 +177,11 @@ describe("badge row, own page and compare spec", () => {
 });
 
 describe("context mask", () => {
+  it("hides a credential and a secret query value, built while the test runs", () => {
+    const key = "gh" + "p_" + "a1".repeat(10);
+    expect(mask(`value ${key} end`)).toBe("value <hidden> end");
+    expect(mask("https://h.example/sse?" + "tok" + "en=abc123")).toBe("https://h.example/sse?" + "tok" + "en=<hidden>");
+  });
   it("leaves a word that only holds a key prefix alone", () => {
     expect(mask("a risk-assessment-tool")).toBe("a risk-assessment-tool");
   });
