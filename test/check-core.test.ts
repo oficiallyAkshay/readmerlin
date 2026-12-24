@@ -74,11 +74,11 @@ describe("check's per-rule finding cap", () => {
   it("caps findings per rule and reports how many more were cut", async () => {
     const dir = repo({
       "readmerlin.json": JSON.stringify({ maxFindingsPerRule: 1 }),
-      "README.md": '<h1 align="center">t</h1>\n\n<p align="center"><b>Tag line here.</b></p>\n\n<p align="center"><img alt="hero" src="a.svg"></p>\n\nAdd the skill to your agent.\n\n## Notes\n\n- mail one@corp.example.io\n- mail two@corp.example.io\n- mail three@corp.example.io\n',
+      "README.md": '<h1 align="center">t</h1>\n\n<p align="center"><b>Tag line here.</b></p>\n\n<p align="center"><img alt="hero" src="a.svg"></p>\n\nAdd the skill to your agent.\n\n## Notes\n\n- one thing — another.\n- two things — another.\n- three things — another.\n',
       "a.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>',
     });
     const r = await check(join(dir, "README.md"), { format: "json", links: false });
-    const pii = r.findings.filter((f) => f.id === "privacy/personal-data-clear");
+    const pii = r.findings.filter((f) => f.id === "prose/plain-punctuation");
     expect(pii.length).toBe(2);
     expect(pii[1].message).toMatch(/2 more of the same\. Fix these and run again\./);
   });

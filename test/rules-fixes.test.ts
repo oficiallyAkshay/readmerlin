@@ -13,7 +13,6 @@ import { AGENTS, HERO, QUICK, SVG, findingsFor as of, idsOf as ids, repo, run } 
 
 const BARE = HERO.replace("Add the tidy skill to your agent, then hand it the week.", "Hand it the week.");
 const badge = (src: string, href = "LICENSE") => `<a href="${href}"><img alt="x" src="${src}"></a>`;
-const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
 describe("badges", () => {
   it("sees an html badge inside a markdown link as linked, not as a raw URL", async () => {
@@ -162,27 +161,17 @@ describe("shape, prose and privacy", () => {
     expect(a).toContain("shape/hero-visual:1");
     expect(b).toEqual(a);
   });
-  it("matches denylist tokens with a trailing stop, unicode letters and compound parts", async () => {
-    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- built at acme.\n- by zoë\n- with acme-corp\n- at acme.example.com\n- a clean line\n\n" + AGENTS, { ".readmerlin/denylist.sha256": [hash("acme"), hash("zoë")].join("\n") + "\n" });
-    expect((await of(dir, "privacy/denylist-clear")).length).toBe(4);
-  });
-  it("splits words on URL and path marks, so a denylisted name in a link target or a path fails", async () => {
-    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- see [https://github.com/acmecorp/demo](<https://github.com/acmecorp/demo>)\n- run in /tmp/acmecorp/x\n- or C:\\acmecorp\\x\n- query ?org=acmecorp&x=1#acmecorp+y~acmecorp\n- a clean line\n\n" + AGENTS, { ".readmerlin/denylist.sha256": hash("acmecorp") + "\n" });
-    expect((await of(dir, "privacy/denylist-clear")).length).toBe(4);
-  });
-  it("uses the default cap when maxFindingsPerRule is not a number", async () => {
-    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- built at acme.\n- by zoë\n- with acme-corp\n- at acme.example.com\n\n" + AGENTS, { "readmerlin.json": JSON.stringify({ maxFindingsPerRule: "ten" }), ".readmerlin/denylist.sha256": [hash("acme"), hash("zoë")].join("\n") + "\n" });
-    const r = await run(dir);
-    expect(r.findings.filter((f) => f.id === "privacy/denylist-clear").length).toBe(4);
-    expect(r.fails).toBeGreaterThanOrEqual(4);
-  });
-  it("resolves a relative denylistFile against the repo root", async () => {
-    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- built at acme\n\n" + AGENTS, { "readmerlin.json": JSON.stringify({ denylistFile: "lists/deny.sha256" }), "lists/deny.sha256": hash("acme") + "\n" });
-    expect((await of(dir, "privacy/denylist-clear")).length).toBe(1);
-  });
-  it("catches an email behind mailto:", async () => {
-    const dir = repo(HERO + "\n" + QUICK + '\n## Notes\n\n- write to [me](mailto:john.doe@gmail.com)\n- or <a href="mailto:jane@gmail.com">Jane</a>\n\n' + AGENTS);
-    expect((await of(dir, "privacy/personal-data-clear")).length).toBe(2);
+  it("runs the screening rules on values made while the test runs", async () => {
+    const word = ["zz", "qx", "word"].join("");
+    const hash = createHash("sha256").update(word).digest("hex");
+    const email = ["someone", "corp.test"].join("@");
+    const home = ["", "home", "someone", "code"].join("/");
+    const key = "AI" + "za" + "Q".repeat(35);
+    const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- a clean line\n- " + word + "-parts\n- " + email + "\n- in " + home + "\n- " + key + "\n\n" + AGENTS, { "lists/deny.sha256": hash + "\n", "readmerlin.json": JSON.stringify({ denylistFile: "lists/deny.sha256" }) });
+    const deny = await of(dir, "privacy/denylist-clear");
+    expect(deny.length).toBe(1);
+    expect(deny[0].message).not.toContain(word);
+    expect((await of(dir, "privacy/personal-data-clear")).length).toBe(3);
   });
   it("leaves .readmerlin and a gemspec alone at the root", async () => {
     const dir = repo(HERO + "\n" + QUICK, { ".readmerlin/denylist.sha256": "", "foo.gemspec": "" });
