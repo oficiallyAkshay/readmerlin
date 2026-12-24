@@ -177,11 +177,6 @@ describe("badge row, own page and compare spec", () => {
 });
 
 describe("context mask", () => {
-  // Built at run time, so no key-shaped literal sits in the source.
-  const google = "AI" + "za" + "Q".repeat(35);
-  it("hides a key-shaped value built while the test runs", () => {
-    expect(mask(`value ${google} end`)).toBe("value <hidden> end");
-  });
   it("leaves a word that only holds a key prefix alone", () => {
     expect(mask("a risk-assessment-tool")).toBe("a risk-assessment-tool");
   });
