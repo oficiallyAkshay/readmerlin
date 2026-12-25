@@ -81,6 +81,11 @@ describe("where the site is looked for", () => {
     expect(siteCandidates(gitRepo("# x\n", {}, "https://gitlab.com/owner/tidy.git"))).toEqual([]);
     expect(siteCandidates(plainRepo({ "package.json": "{not json" }))).toEqual([]);
   });
+  it("stops with the config error when readmerlin.json is not valid JSON", async () => {
+    const dir = plainRepo({ "readmerlin.json": "{not json" });
+    expect(() => siteCandidates(dir)).toThrow(/Config is not valid JSON/);
+    await expect(runHero(dir, { log: () => {} })).rejects.toThrow(/Config is not valid JSON/);
+  });
   it("uses the first address that answers with a page", async () => {
     const fake = (async (url: string) => {
       if (url.includes("down")) throw new Error("refused");
