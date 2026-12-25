@@ -69,6 +69,8 @@ export interface Config {
   maxBadgesPerRow: number;
   maxImageHeight: number;
   denylistFile?: string;
+  /** The address of the repository's live site, read by the hero command. */
+  site?: string;
   /** Package mode: one install line and one example of the package's own command pass, and the workflow folders are not root clutter. Off by default. */
   packageMode: boolean;
   counts: Record<string, string>;

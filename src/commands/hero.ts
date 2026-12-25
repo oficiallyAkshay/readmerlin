@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
+import { loadConfig } from "../check/config.js";
 import { headCommit, remoteOf } from "../context/git.js";
 
 /** The capture settings. A fixed viewport, scale and settle step, so the same site gives the same picture. */
@@ -15,17 +16,18 @@ export const SETTLE_MS = 1000;
 const SHOTS = 10;
 export const HERO_DIR = join("assets", "readme");
 
+function packageHomepage(root: string): unknown {
+  try {
+    return (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Record<string, unknown>).homepage;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The addresses that may hold the repository's live site, in the order they are tried: the site field of readmerlin.json, the homepage field of package.json, then the GitHub Pages address of the origin remote. */
 export function siteCandidates(root: string): string[] {
   const out: string[] = [];
-  const field = (file: string, key: string): unknown => {
-    try {
-      return (JSON.parse(readFileSync(join(root, file), "utf8")) as Record<string, unknown>)[key];
-    } catch {
-      return undefined;
-    }
-  };
-  for (const v of [field("readmerlin.json", "site"), field("package.json", "homepage")]) {
+  for (const v of [loadConfig(undefined, root).site, packageHomepage(root)]) {
     // A homepage that points back at the repository on GitHub is its README, not a site.
     if (typeof v === "string" && /^https?:\/\//i.test(v) && !/^https?:\/\/(www\.)?github\.com\//i.test(v)) out.push(v);
   }
