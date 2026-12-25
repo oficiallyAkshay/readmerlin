@@ -1,9 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { clearSvgCache } from "../src/check/rules/badges.js";
 import { probe } from "../src/check/rules/links.js";
 import { HERO, QUICK, findingsFor, gitRepo, idsOf, repo, run } from "./repo.js";
+
+// Each test starts with no fetched logo svg and no link answers left by another test.
+beforeEach(() => {
+  clearSvgCache();
+  rmSync(join(tmpdir(), "readmerlin", "links.json"), { force: true });
+});
 
 describe("badges/linked and badges/logo-present", () => {
   it("flags a badge that is not wrapped in a link, and a shields badge with no logo", async () => {
@@ -34,6 +41,18 @@ describe("badges/logo-renders", () => {
       // Three distinct urls in the doc (the hero's own license badge, plus b and the bogus one),
       // but the bogus one appears twice and the cache means only one network call for it.
       expect(calls).toBe(3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it("asks again for the same logo urls in a later test, because nothing is kept between tests", async () => {
+    let calls = 0;
+    vi.stubGlobal("fetch", vi.fn(async () => { calls++; return new Response('<svg xmlns="http://www.w3.org/2000/svg"></svg>'); }));
+    try {
+      const src = "https://img.shields.io/badge/license-MIT-blue?logo=bogus";
+      const dir = repo(HERO.replace('<p align="center"><a href="LICENSE">', `<a href="LICENSE"><img alt="a" src="${src}"></a><a href="LICENSE">`) + "\n" + QUICK);
+      await run(dir, { links: true });
+      expect(calls).toBeGreaterThan(0);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -151,7 +170,8 @@ describe("links/external", () => {
   it("reuses a cached answer instead of asking again the same day", async () => {
     clearCache();
     let calls = 0;
-    const stub = vi.fn(async () => { calls++; return new Response(null, { status: 200 }); });
+    // Count only the link under test: the fixture's own badge url is fetched too.
+    const stub = vi.fn(async (url: string) => { if (url.includes("cache-check-b2")) calls++; return new Response(null, { status: 200 }); });
     vi.stubGlobal("fetch", stub);
     try {
       const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- [a](https://readmerlin-test.example/cache-check-b2)\n");
@@ -197,7 +217,7 @@ describe("links/external", () => {
   it("does not cache a refused link as verified, so it is rechecked next run", async () => {
     clearCache();
     let calls = 0;
-    const stub = vi.fn(async () => { calls++; return new Response(null, { status: 403 }); });
+    const stub = vi.fn(async (url: string) => { if (url.includes("refused-cache-d4")) calls++; return new Response(null, { status: url.includes("refused-cache-d4") ? 403 : 200 }); });
     vi.stubGlobal("fetch", stub);
     try {
       const dir = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- [a](https://readmerlin-test.example/refused-cache-d4)\n");

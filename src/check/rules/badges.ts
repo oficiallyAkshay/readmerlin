@@ -10,6 +10,11 @@ import type { Rule } from "../types.js";
 
 const svgCache = new Map<string, Promise<string | null>>();
 
+/** Forget every fetched logo svg (tests call this so one test leaves nothing for the next). */
+export function clearSvgCache(): void {
+  svgCache.clear();
+}
+
 async function fetchText(fetchFn: typeof fetch, url: string): Promise<string | null> {
   if (!svgCache.has(url)) {
     svgCache.set(
