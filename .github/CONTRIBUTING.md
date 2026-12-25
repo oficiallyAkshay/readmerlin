@@ -66,6 +66,8 @@ npm test
 npm run check
 ```
 
+`npm run test:order` runs the suite in a shuffled order and prints one JSON report on stdout, for a reader that parses it. Vitest 5 writes `--reporter=json` to `.vitest/json/output.json` and prints a line about it, so that flag cannot feed such a reader.
+
 Rules live in `src/check/rules`, a few groups per file; the id prefix names the group. A rule has an id of the form `group/name`, a default level, a one-line description and a `run` that returns findings with a repair line. Add a test beside the others in `test`, building its sample repository with the shared helpers in `test/repo.ts`, update the rule count in `test/skill-script.test.ts` and commit the rebuilt script: `npm run build` writes it, and the tests fail while it is stale.
 
 Things learned the hard way:
