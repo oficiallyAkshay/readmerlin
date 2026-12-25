@@ -5020,8 +5020,8 @@ svg { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans M
         <path data-edge-from="check" data-edge-to="action" data-edge-key="8" data-edge-id="check-action" data-composition-points="1090,206;1090,300" d="M 1090 206 L 1090 300" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
 
         <!-- Components -->
-        <g id="node-repo" data-node-id="repo" data-node-label="Your repo" tabindex="0" role="button" aria-label="Focus Your repo, SKILL.md, manifest, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="SKILL.md, manifest" data-node-context="Architecture component">
-          <title>Your repo · SKILL.md, manifest · Architecture component</title>
+        <g id="node-repo" data-node-id="repo" data-node-label="Your repo" tabindex="0" role="button" aria-label="Focus Your repo, skill, manifest, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="skill, manifest" data-node-context="Architecture component">
+          <title>Your repo · skill, manifest · Architecture component</title>
           <rect x="32" y="60" width="196" height="66" rx="6" class="c-mask"/>
           <rect x="32" y="60" width="196" height="66" rx="6" class="c-external" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(38 66) scale(0.6875)">
@@ -5029,11 +5029,11 @@ svg { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans M
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="130" y="91" class="t-primary" font-size="17" font-weight="600" text-anchor="middle">Your repo</text>
-        <text data-detail="context" x="130" y="107" class="t-muted" font-size="17" text-anchor="middle">SKILL.md, manifest</text>
+        <text data-detail="context" x="130" y="107" class="t-muted" font-size="17" text-anchor="middle">skill, manifest</text>
         </g>
 
-        <g id="node-agent" data-node-id="agent" data-node-label="Your agent" tabindex="0" role="button" aria-label="Focus Your agent, Claude Code, Codex, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="Claude Code, Codex" data-node-context="Architecture component">
-          <title>Your agent · Claude Code, Codex · Architecture component</title>
+        <g id="node-agent" data-node-id="agent" data-node-label="Your agent" tabindex="0" role="button" aria-label="Focus Your agent, Claude, Codex, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="Claude, Codex" data-node-context="Architecture component">
+          <title>Your agent · Claude, Codex · Architecture component</title>
           <rect x="32" y="220" width="196" height="66" rx="6" class="c-mask"/>
           <rect x="32" y="220" width="196" height="66" rx="6" class="c-external" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(38 226) scale(0.6875)">
@@ -5041,18 +5041,18 @@ svg { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans M
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="130" y="251" class="t-primary" font-size="17" font-weight="600" text-anchor="middle">Your agent</text>
-        <text data-detail="context" x="130" y="267" class="t-muted" font-size="17" text-anchor="middle">Claude Code, Codex</text>
+        <text data-detail="context" x="130" y="267" class="t-muted" font-size="17" text-anchor="middle">Claude, Codex</text>
         </g>
 
-        <g id="node-context" data-node-id="context" data-node-label="context" tabindex="0" role="button" aria-label="Focus context, what the repo has, Nothing leaves your machine, links and badge logos excepted" aria-pressed="false" data-node-kind="backend" data-node-sublabel="what the repo has" data-node-context="Nothing leaves your machine, links and badge logos excepted">
-          <title>context · what the repo has · Nothing leaves your machine, links and badge logos excepted</title>
+        <g id="node-context" data-node-id="context" data-node-label="context" tabindex="0" role="button" aria-label="Focus context, repo facts, Nothing leaves your machine, links and badge logos excepted" aria-pressed="false" data-node-kind="backend" data-node-sublabel="repo facts" data-node-context="Nothing leaves your machine, links and badge logos excepted">
+          <title>context · repo facts · Nothing leaves your machine, links and badge logos excepted</title>
           <rect x="272" y="60" width="196" height="66" rx="6" class="c-mask"/>
           <rect x="272" y="60" width="196" height="66" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(278 66) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="370" y="91" class="t-primary" font-size="17" font-weight="600" text-anchor="middle">context</text>
-        <text data-detail="context" x="370" y="107" class="t-muted" font-size="17" text-anchor="middle">what the repo has</text>
+        <text data-detail="context" x="370" y="107" class="t-muted" font-size="17" text-anchor="middle">repo facts</text>
         </g>
 
         <g id="node-rules" data-node-id="rules" data-node-label="rules" tabindex="0" role="button" aria-label="Focus rules, in the skill, Nothing leaves your machine, links and badge logos excepted" aria-pressed="false" data-node-kind="database" data-node-sublabel="in the skill" data-node-context="Nothing leaves your machine, links and badge logos excepted">
@@ -5078,8 +5078,8 @@ svg { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans M
         <text data-detail="context" x="610" y="187" class="t-muted" font-size="17" text-anchor="middle">your words kept</text>
         </g>
 
-        <g id="node-visuals" data-node-id="visuals" data-node-label="Archify" tabindex="0" role="button" aria-label="Focus Archify, draws the diagram, Nothing leaves your machine, links and badge logos excepted" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="draws the diagram" data-node-context="Nothing leaves your machine, links and badge logos excepted">
-          <title>Archify · draws the diagram · Nothing leaves your machine, links and badge logos excepted</title>
+        <g id="node-visuals" data-node-id="visuals" data-node-label="Archify" tabindex="0" role="button" aria-label="Focus Archify, draws diagrams, Nothing leaves your machine, links and badge logos excepted" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="draws diagrams" data-node-context="Nothing leaves your machine, links and badge logos excepted">
+          <title>Archify · draws diagrams · Nothing leaves your machine, links and badge logos excepted</title>
           <rect x="512" y="300" width="196" height="66" rx="6" class="c-mask"/>
           <rect x="512" y="300" width="196" height="66" rx="6" class="c-messagebus" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(518 306) scale(0.6875)">
@@ -5089,7 +5089,7 @@ svg { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans M
             <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="610" y="331" class="t-primary" font-size="17" font-weight="600" text-anchor="middle">Archify</text>
-        <text data-detail="context" x="610" y="347" class="t-muted" font-size="17" text-anchor="middle">draws the diagram</text>
+        <text data-detail="context" x="610" y="347" class="t-muted" font-size="17" text-anchor="middle">draws diagrams</text>
         </g>
 
         <g id="node-readme" data-node-id="readme" data-node-label="README.md" tabindex="0" role="button" aria-label="Focus README.md, plus the diagram, Nothing leaves your machine, links and badge logos excepted" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="plus the diagram" data-node-context="Nothing leaves your machine, links and badge logos excepted">
@@ -5106,26 +5106,26 @@ svg { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans M
         <text data-detail="context" x="850" y="187" class="t-muted" font-size="17" text-anchor="middle">plus the diagram</text>
         </g>
 
-        <g id="node-check" data-node-id="check" data-node-label="check" tabindex="0" role="button" aria-label="Focus check, loops until clean, Nothing leaves your machine, links and badge logos excepted" aria-pressed="false" data-node-kind="backend" data-node-sublabel="loops until clean" data-node-context="Nothing leaves your machine, links and badge logos excepted">
-          <title>check · loops until clean · Nothing leaves your machine, links and badge logos excepted</title>
+        <g id="node-check" data-node-id="check" data-node-label="check" tabindex="0" role="button" aria-label="Focus check, loops to clean, Nothing leaves your machine, links and badge logos excepted" aria-pressed="false" data-node-kind="backend" data-node-sublabel="loops to clean" data-node-context="Nothing leaves your machine, links and badge logos excepted">
+          <title>check · loops to clean · Nothing leaves your machine, links and badge logos excepted</title>
           <rect x="992" y="140" width="196" height="66" rx="6" class="c-mask"/>
           <rect x="992" y="140" width="196" height="66" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(998 146) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="1090" y="171" class="t-primary" font-size="17" font-weight="600" text-anchor="middle">check</text>
-        <text data-detail="context" x="1090" y="187" class="t-muted" font-size="17" text-anchor="middle">loops until clean</text>
+        <text data-detail="context" x="1090" y="187" class="t-muted" font-size="17" text-anchor="middle">loops to clean</text>
         </g>
 
-        <g id="node-action" data-node-id="action" data-node-label="CI action" tabindex="0" role="button" aria-label="Focus CI action, every push, weekly, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="every push, weekly" data-node-context="Architecture component">
-          <title>CI action · every push, weekly · Architecture component</title>
+        <g id="node-action" data-node-id="action" data-node-label="CI action" tabindex="0" role="button" aria-label="Focus CI action, push and weekly, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="push and weekly" data-node-context="Architecture component">
+          <title>CI action · push and weekly · Architecture component</title>
           <rect x="992" y="300" width="196" height="66" rx="6" class="c-mask"/>
           <rect x="992" y="300" width="196" height="66" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(998 306) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="1090" y="331" class="t-primary" font-size="17" font-weight="600" text-anchor="middle">CI action</text>
-        <text data-detail="context" x="1090" y="347" class="t-muted" font-size="17" text-anchor="middle">every push, weekly</text>
+        <text data-detail="context" x="1090" y="347" class="t-muted" font-size="17" text-anchor="middle">push and weekly</text>
         </g>
 
         <!-- Connection labels -->
