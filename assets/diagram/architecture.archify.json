@@ -35,7 +35,7 @@
       "id": "repo",
       "type": "external",
       "label": "Your repo",
-      "sublabel": "SKILL.md, manifest",
+      "sublabel": "skill, manifest",
       "pos": [
         32,
         60
@@ -49,7 +49,7 @@
       "id": "agent",
       "type": "external",
       "label": "Your agent",
-      "sublabel": "Claude Code, Codex",
+      "sublabel": "Claude, Codex",
       "pos": [
         32,
         220
@@ -63,7 +63,7 @@
       "id": "context",
       "type": "backend",
       "label": "context",
-      "sublabel": "what the repo has",
+      "sublabel": "repo facts",
       "pos": [
         272,
         60
@@ -105,7 +105,7 @@
       "id": "visuals",
       "type": "messagebus",
       "label": "Archify",
-      "sublabel": "draws the diagram",
+      "sublabel": "draws diagrams",
       "pos": [
         512,
         300
@@ -133,7 +133,7 @@
       "id": "check",
       "type": "backend",
       "label": "check",
-      "sublabel": "loops until clean",
+      "sublabel": "loops to clean",
       "pos": [
         992,
         140
@@ -147,7 +147,7 @@
       "id": "action",
       "type": "backend",
       "label": "CI action",
-      "sublabel": "every push, weekly",
+      "sublabel": "push and weekly",
       "pos": [
         992,
         300
