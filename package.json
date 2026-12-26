@@ -24,7 +24,7 @@
     "url": "git+https://github.com/oficiallyAkshay/readmerlin.git"
   },
   "dependencies": {
-    "image-size": "^2.3.0",
+    "image-size": "^2.4.0",
     "mdast-util-to-string": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
@@ -37,7 +37,7 @@
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "tsup": "^9.0.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.0.1"
   },
   "overrides": {
