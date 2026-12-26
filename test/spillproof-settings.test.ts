@@ -27,4 +27,9 @@ describe('current files stay clear of Spillproof finds', () => {
       for (const r of a.rules) expect(['disallowed-dir', 'disallowed-file', 'binary-file']).toContain(r);
     }
   });
+  it('pins the CI Spillproof step to the v0.3.0 commit', () => {
+    const ci = read('.github/workflows/ci.yml').toString();
+    expect(ci).toContain('spillproof@45c1587657a5159385b83ae00f3cd6a7935d15f9 # v0.3.0');
+    expect(ci).not.toContain('# v0.2.0');
+  });
 });
