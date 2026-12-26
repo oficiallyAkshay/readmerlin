@@ -2,6 +2,9 @@
   "name": "readmerlin",
   "version": "1.2.0",
   "private": true,
+  "files": [
+    "skills/readmerlin"
+  ],
   "description": "An agent skill that writes value-first READMEs for skill, agent and MCP server repos, and holds them to their rules.",
   "license": "MIT",
   "type": "module",

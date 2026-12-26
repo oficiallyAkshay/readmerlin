@@ -1,0 +1,9 @@
+{
+  "pathAllow": [
+    { "glob": ".editorconfig", "rules": ["disallowed-file"], "reason": "editor settings, no content of concern" },
+    { "glob": ".pre-commit-config.yaml", "rules": ["disallowed-file"], "reason": "hook list the CI checks job runs" },
+    { "glob": ".ossemble/**", "rules": ["disallowed-dir"], "reason": "state file of the ossemble peer tool" },
+    { "glob": "test/fixtures/skill-repo/.claude-plugin/**", "rules": ["disallowed-dir"], "reason": "test fixture of a skill repo" },
+    { "glob": "test/fixtures/skill-repo/.mcp.json", "rules": ["disallowed-file"], "reason": "test fixture of an MCP server repo" }
+  ]
+}
