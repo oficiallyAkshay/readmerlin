@@ -3,6 +3,7 @@ import { basename, dirname, extname, join } from "node:path";
 import { imageSize } from "image-size";
 import { stabilize } from "../../text.js";
 import { headCommit } from "../../context/git.js";
+import { HERO_DIR } from "../../context/readers.js";
 import { attr, collectImages, decodeEntities, localPath as repoPath } from "../util.js";
 import type { Doc, Rule } from "../types.js";
 
@@ -165,7 +166,7 @@ const heroCurrent: Rule = {
     const out = [];
     for (const file of sidecars) {
       const image = file.replace(/\.capture\.json$/, ".png");
-      const rel = `assets/readme/${image}`;
+      const rel = `${HERO_DIR}/${image}`;
       const repair = "Run readmerlin hero to capture the site again, and commit the picture with its sidecar.";
       if (!existsSync(join(dir, image))) {
         out.push({ message: `${file} records a capture, but ${rel} is missing.`, line: 1, repair });

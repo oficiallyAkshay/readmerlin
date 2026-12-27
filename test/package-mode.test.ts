@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 import { check } from "../src/check/index.js";
+import { readPackages } from "../src/context/readers.js";
 import { plainRepo } from "./repo.js";
 
 // Package mode: one install line and one example of the package's own command pass by exact shape; everything else fails.
@@ -30,6 +31,12 @@ describe("package mode, shell commands", () => {
     const dir = pkg(fence("pip install wandr-py", "wpy run"), { packageMode: true, manifest: null, files: { "pyproject.toml": '[project]\nname = "wandr-py"\n\n[project.scripts]\nwpy = "wandr:main"\n' } });
     expect(await shell(dir)).toEqual([]);
     expect((await shell(pkg(fence("pip install wandr"), { packageMode: true, manifest: null, files: { "pyproject.toml": '[project]\nname = "wandr-py"\n' } }))).length).toBeGreaterThan(0);
+  });
+  it("reads a Poetry-only package the same way context does", async () => {
+    const poetry = '[build-system]\nrequires = ["poetry-core"]\n\n[tool.poetry]\nname = "wandr-poetry"\n\n[tool.poetry.scripts]\nwpo = "wandr:main"\n';
+    const dir = pkg(fence("pip install wandr-poetry", "wpo run"), { packageMode: true, manifest: null, files: { "pyproject.toml": poetry } });
+    expect(await shell(dir)).toEqual([]);
+    expect(readPackages(dir).map((p) => p.name)).toEqual(["wandr-poetry"]);
   });
   it("allows nothing from a pyproject.toml with no project name", async () => {
     expect((await shell(pkg(fence("wpy run"), { packageMode: true, manifest: null, files: { "pyproject.toml": '[project.scripts]\nwpy = "wandr:main"\n# note\n' } }))).length).toBeGreaterThan(0);
@@ -117,5 +124,15 @@ describe("package mode, root folders", () => {
   });
   it("still flags a stray folder with it", async () => {
     expect((await root(pkg(fence("wandr"), { packageMode: true, files: { "junk/x.txt": "x" } }))).length).toBe(1);
+  });
+});
+
+describe("one owner for repo constants", () => {
+  it("writes the clonometer address and the CONTRIBUTING path list once under src", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const files = (readdirSync("src", { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"));
+    const count = (needle: string) => files.filter((f) => readFileSync(join("src", f), "utf8").includes(needle));
+    expect(count("/clonometer")).toEqual(["context/readers.ts"]);
+    expect(count('".github/CONTRIBUTING.md"')).toEqual(["context/readers.ts"]);
   });
 });

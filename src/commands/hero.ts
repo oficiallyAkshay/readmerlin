@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
 import { EventEmitter, once } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { loadConfig } from "../check/config.js";
 import { headCommit, remoteOf } from "../context/git.js";
+import { HERO_DIR, readManifest } from "../context/readers.js";
 
 /** The capture settings. A fixed viewport, scale and settle step, so the same site gives the same picture. */
 const VIEWPORT = { width: 1280, height: 800 };
@@ -14,20 +15,11 @@ const SCALE = 1;
 const SETTLE_MS = 1000;
 /** How many more shots a capture may take while it waits for two in a row to agree. */
 const SHOTS = 10;
-const HERO_DIR = join("assets", "readme");
-
-function packageHomepage(root: string): unknown {
-  try {
-    return (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Record<string, unknown>).homepage;
-  } catch {
-    return undefined;
-  }
-}
 
 /** The addresses that may hold the repository's live site, in the order they are tried: the site field of readmerlin.json, the homepage field of package.json, then the GitHub Pages address of the origin remote. */
 export function siteCandidates(root: string): string[] {
   const out: string[] = [];
-  for (const v of [loadConfig(undefined, root).site, packageHomepage(root)]) {
+  for (const v of [loadConfig(undefined, root).site, readManifest(root)?.homepage]) {
     // A homepage that points back at the repository on GitHub is its README, not a site.
     if (typeof v === "string" && /^https?:\/\//i.test(v) && !/^https?:\/\/(www\.)?github\.com\//i.test(v)) out.push(v);
   }

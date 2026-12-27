@@ -1,5 +1,6 @@
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
+import { contributingFiles, readManifest } from "../../context/readers.js";
 import { htmlOf } from "../doc.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -136,9 +137,8 @@ const enableStep: Rule = {
     }
     // The product's own README may carry no install sentence at all when CONTRIBUTING holds the step in a code block.
     if (!found) {
-      for (const rel of [".github/CONTRIBUTING.md", "CONTRIBUTING.md", "docs/CONTRIBUTING.md"]) {
+      for (const rel of contributingFiles(doc.repoRoot)) {
         const file = join(doc.repoRoot, rel);
-        if (!existsSync(file)) continue;
         let text: string;
         try {
           text = readFileSync(file, "utf8");
@@ -193,9 +193,8 @@ const agentSection: Rule = {
   description: "The agent block lives in AGENTS.md at the repo root, under forty lines; CONTRIBUTING no longer carries it",
   run: ({ doc }) => {
     const out: Array<{ message: string; line?: number; repair: string }> = [];
-    for (const rel of [".github/CONTRIBUTING.md", "CONTRIBUTING.md", "docs/CONTRIBUTING.md"]) {
+    for (const rel of contributingFiles(doc.repoRoot)) {
       const file = join(doc.repoRoot, rel);
-      if (!existsSync(file)) continue;
       let lines: string[];
       try {
         lines = readFileSync(file, "utf8").split(/\r?\n/);
@@ -260,38 +259,6 @@ const SAFE_NAME = /^[A-Za-z0-9_@./-]+$/;
 const SAFE_LINE = /^[A-Za-z0-9_@./:=+,%\- ]+$/;
 const INSTALL_LINE = /^(?:npm install|npm i|pip install|pipx install) (\S+)$/;
 
-/** The package's own name and bin names from the manifest beside the README. Undefined when there is none, so nothing is allowed. */
-function packageIdentity(dir: string): { name: string; bins: string[] } | undefined {
-  try {
-    const pj = join(dir, "package.json");
-    if (existsSync(pj)) {
-      const m = JSON.parse(readFileSync(pj, "utf8")) as { name?: unknown; bin?: unknown };
-      if (typeof m.name !== "string" || !SAFE_NAME.test(m.name)) return undefined;
-      const bins = typeof m.bin === "string" ? [m.name.replace(/^@[^/]+\//, "")] : m.bin && typeof m.bin === "object" ? Object.keys(m.bin) : [];
-      return { name: m.name, bins: bins.filter((b) => SAFE_NAME.test(b)) };
-    }
-    const py = join(dir, "pyproject.toml");
-    if (existsSync(py)) {
-      let table = "";
-      let name: string | undefined;
-      const bins: string[] = [];
-      for (const l of readFileSync(py, "utf8").split(/\r?\n/)) {
-        const head = /^\s*\[([^\]]+)\]/.exec(l);
-        if (head) table = head[1].trim();
-        else if (table === "project" && name === undefined) name = /^\s*name\s*=\s*["']([^"']+)["']/.exec(l)?.[1];
-        else if (table === "project.scripts") {
-          const b = /^\s*["']?([\w.-]+)["']?\s*=/.exec(l)?.[1];
-          if (b) bins.push(b);
-        }
-      }
-      return name && SAFE_NAME.test(name) ? { name, bins } : undefined;
-    }
-  } catch {
-    // An unreadable or malformed manifest allows nothing.
-  }
-  return undefined;
-}
-
 /** Why a command line is refused in package mode, or undefined when it is the one install line or the one example, by exact shape. */
 function packageRefusal(line: string, id: { name: string; bins: string[] } | undefined, seen: { install: boolean; example: boolean }): string | undefined {
   if (!id) return "No package manifest beside the README, so no command is allowed.";
@@ -319,7 +286,8 @@ const noShellSnippets: Rule = {
   run: ({ doc, config }) => {
     const out: Array<{ message: string; line?: number; repair: string }> = [];
     if (config.packageMode) {
-      const id = packageIdentity(doc.dir);
+      const m = readManifest(doc.dir);
+      const id = m?.name && SAFE_NAME.test(m.name) ? { name: m.name, bins: m.bins.filter((b) => SAFE_NAME.test(b)) } : undefined;
       const seen = { install: false, example: false };
       const repair = "A package README may show one install line (npm install, npm i, pip install or pipx install, of this package) and one example that starts with this package's own command.";
       const judge = (text: string, at: number | undefined) => {
