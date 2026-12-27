@@ -10,7 +10,7 @@ const isExternal = (h: string) => /^(https?:)?\/\//i.test(h);
 // Any other scheme, such as mailto: or vscode:, is neither a file in the repo nor a page to probe.
 const isSkippable = (h: string) => /^[a-z][a-z0-9+.-]+:/i.test(h) && !isExternal(h);
 
-export const relativeLinks: Rule = {
+const relativeLinks: Rule = {
   id: "links/relative",
   level: "fail",
   pages: true,
@@ -57,7 +57,7 @@ export const relativeLinks: Rule = {
   },
 };
 
-export const noWorkflowFiles: Rule = {
+const noWorkflowFiles: Rule = {
   id: "links/reader-can-act",
   level: "fail",
   pages: true,
@@ -148,7 +148,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R
   return out;
 }
 
-export const externalLinks: Rule = {
+const externalLinks: Rule = {
   id: "links/external",
   level: "fail",
   pages: true,

@@ -34,7 +34,7 @@ function trackedRootNames(root: string): string[] | undefined {
   }
 }
 
-export const rootFiles: Rule = {
+const rootFiles: Rule = {
   id: "honesty/root-files",
   level: "warn",
   description: "Every tracked root file is one a host or a reader needs",
@@ -86,7 +86,7 @@ const linkOf = (c: TableCell): string | undefined => {
   return href;
 };
 
-export const comparisonLinks: Rule = {
+const comparisonLinks: Rule = {
   id: "honesty/comparison-links",
   level: "warn",
   description: "Comparison columns are the real alternatives, each header a link to its repo",
@@ -131,7 +131,7 @@ function specFindings(t: Table, root: string, spec: { repos?: string[]; rows?: s
   return out;
 }
 
-export const comparisonProductFirst: Rule = {
+const comparisonProductFirst: Rule = {
   id: "honesty/comparison-product-first",
   level: "warn",
   description: "The product is the first column of its comparison",
@@ -151,7 +151,7 @@ export const comparisonProductFirst: Rule = {
   },
 };
 
-export const comparisonYesNo: Rule = {
+const comparisonYesNo: Rule = {
   id: "honesty/comparison-marks",
   level: "fail",
   description: "A boolean comparison cell is \u2705 or \u274c",
@@ -170,7 +170,7 @@ export const comparisonYesNo: Rule = {
   },
 };
 
-export const denylist: Rule = {
+const denylist: Rule = {
   id: "privacy/denylist-clear",
   level: "fail",
   pages: true,
@@ -209,7 +209,7 @@ const SAFE_EMAIL = /@(example\.(com|org|net)|.*\.invalid|users\.noreply\.github\
 const HOME_RE = /(^|[\s"'(=:`])(\/Users\/[\w.-]+|\/home\/[\w.-]+|[A-Z]:\\Users\\[\w.-]+)(?=[\/\s"'`)]|$)/;
 const KEY_RE = new RegExp(CREDENTIAL_SOURCE);
 
-export const pii: Rule = {
+const pii: Rule = {
   id: "privacy/personal-data-clear",
   level: "fail",
   pages: true,
@@ -227,7 +227,7 @@ export const pii: Rule = {
   },
 };
 
-export const hostPathPointers: Rule = {
+const hostPathPointers: Rule = {
   id: "privacy/hosts-through-badges",
   level: "fail",
   pages: true,

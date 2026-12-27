@@ -23,3 +23,19 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # The hook revs in .pre-commit-config.yaml: zizmor and actionlint run from them.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
+  # The osv-scanner image version, held in a Dockerfile that is never built.
+  - package-ecosystem: "docker"
+    directory: "/.github/tools/osv-scanner"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7

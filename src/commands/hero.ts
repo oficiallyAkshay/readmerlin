@@ -8,13 +8,13 @@ import { loadConfig } from "../check/config.js";
 import { headCommit, remoteOf } from "../context/git.js";
 
 /** The capture settings. A fixed viewport, scale and settle step, so the same site gives the same picture. */
-export const VIEWPORT = { width: 1280, height: 800 };
-export const SCALE = 1;
+const VIEWPORT = { width: 1280, height: 800 };
+const SCALE = 1;
 /** How long the page may run after its load event and its fonts, before its animations are settled. */
-export const SETTLE_MS = 1000;
+const SETTLE_MS = 1000;
 /** How many more shots a capture may take while it waits for two in a row to agree. */
 const SHOTS = 10;
-export const HERO_DIR = join("assets", "readme");
+const HERO_DIR = join("assets", "readme");
 
 function packageHomepage(root: string): unknown {
   try {

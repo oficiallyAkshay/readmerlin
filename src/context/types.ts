@@ -32,7 +32,7 @@ export interface PluginInfo {
   mcpServers?: string[];
 }
 
-export interface McpServerInfo {
+interface McpServerInfo {
   name: string;
   command?: string;
   args?: string[];

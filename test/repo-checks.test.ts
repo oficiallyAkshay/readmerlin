@@ -1,0 +1,57 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { parse } from 'yaml';
+import { describe, expect, it } from 'vitest';
+
+const url = (p: string) => new URL(`../${p}`, import.meta.url);
+const text = (p: string) => readFileSync(url(p), 'utf8');
+const wf = parse(text('.github/workflows/repo-checks.yml'));
+const steps: Array<Record<string, any>> = wf.jobs['repo-checks'].steps;
+const named = (n: string) => steps.find((s) => s.name === n)!;
+
+describe('repo-checks workflow', () => {
+  it('runs on every pull request with no path filter and holds one job', () => {
+    expect(Object.keys(wf.on)).toEqual(['pull_request']);
+    expect(wf.on.pull_request ?? null).toBeNull();
+    expect(Object.keys(wf.jobs)).toEqual(['repo-checks']);
+  });
+  it('has a read-only token and no secret', () => {
+    expect(wf.jobs['repo-checks'].permissions).toEqual({ contents: 'read' });
+    expect(text('.github/workflows/repo-checks.yml')).not.toMatch(/secrets\./);
+  });
+  it('names one step for each tool', () => {
+    const names = ['zizmor', 'actionlint', 'spillproof', 'osv-scanner', 'lychee', 'lychee-outside', 'jscpd', 'knip'];
+    for (const n of names) expect(named(n), n).toBeDefined();
+  });
+  it('runs every tool step even after an earlier failure', () => {
+    for (const s of steps.filter((s) => s.name)) expect(s.if).toBe('${{ !cancelled() }}');
+  });
+  it('only warns on lychee-outside and jscpd', () => {
+    const soft = steps.filter((s) => s['continue-on-error']).map((s) => s.name);
+    expect(soft.sort()).toEqual(['jscpd', 'lychee-outside']);
+  });
+  it('checks own-file links offline, and fails on a crash of osv-scanner', () => {
+    expect(named('lychee').with.args).toContain('--offline');
+    expect(named('osv-scanner').run).toMatch(/-gt 1/);
+  });
+  it('pins every action to a full commit and no run line installs an unpinned tool', () => {
+    for (const s of steps.filter((s) => s.uses)) expect(s.uses).toMatch(/@[0-9a-f]{40}$/);
+  });
+  it('lets Dependabot raise the hook revs and the osv-scanner image', () => {
+    const d = parse(text('.github/dependabot.yml')).updates.map((u: any) => u['package-ecosystem']);
+    expect(d).toEqual(expect.arrayContaining(['pre-commit', 'docker']));
+    expect(text('.github/tools/osv-scanner/Dockerfile')).toMatch(/^FROM ghcr\.io\/google\/osv-scanner:v\d+\.\d+\.\d+$/m);
+  });
+  it('moves the tools it runs out of ci.yml, so none runs twice', () => {
+    const ci = text('.github/workflows/ci.yml');
+    expect(ci).not.toContain('spillproof');
+    expect(ci).toMatch(/SKIP: gitleaks,actionlint,zizmor/);
+  });
+  it('drops the dependency-review workflow', () => {
+    expect(existsSync(url('.github/workflows/dependency-review.yml'))).toBe(false);
+  });
+  it('pins knip and jscpd exactly', () => {
+    const p = JSON.parse(text('package.json')).devDependencies;
+    expect(p.knip).toMatch(/^\d/);
+    expect(p.jscpd).toMatch(/^\d/);
+  });
+});

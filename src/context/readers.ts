@@ -353,7 +353,7 @@ export function rootFiles(root: string): string[] {
   return readdirSync(root).filter((n) => !SKIP_DIRS.has(n) && !n.startsWith(".") || n === ".github" || n === ".claude-plugin" || n === ".mcp.json").sort();
 }
 
-export const CLONOMETER_URL = "https://github.com/oficiallyAkshay/clonometer";
+const CLONOMETER_URL = "https://github.com/oficiallyAkshay/clonometer";
 
 // The badge row follows the repo's shape, never the data on hand: a clone badge belongs on a repo with no package before its first count exists.
 export function badgeRow(repo: { host?: string; owner?: string; name?: string }, license: { file: string; spdx?: string } | undefined, packages: PackageInfo[]): BadgeSpec[] {

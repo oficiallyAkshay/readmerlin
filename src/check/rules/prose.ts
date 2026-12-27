@@ -3,7 +3,7 @@ import { stabilize } from "../../text.js";
 import { EMOJI_RE, maskedText, paragraphs, proseLines, sentences } from "../util.js";
 import type { Rule } from "../types.js";
 
-export const noDashes: Rule = {
+const noDashes: Rule = {
   id: "prose/plain-punctuation",
   level: "fail",
   pages: true,
@@ -26,7 +26,7 @@ const META: Array<[RegExp, string]> = [
   [new RegExp(`\\b(generated|produced|rendered|drawn|created)\\b[^.\\n]{0,40}\\b(by|with|using)\\b[^.\\n]{0,60}\\b(this|the|above|below)\\s+${VISUAL}s?\\b`, "i"), "explains how a visual was made"],
 ];
 
-export const metaNarration: Rule = {
+const metaNarration: Rule = {
   id: "prose/about-the-product",
   level: "fail",
   description: "Every sentence is about the product",
@@ -50,7 +50,7 @@ export const metaNarration: Rule = {
   },
 };
 
-export const sentenceCase: Rule = {
+const sentenceCase: Rule = {
   id: "prose/sentence-case",
   level: "warn",
   description: "Headings in sentence case",
@@ -67,7 +67,7 @@ export const sentenceCase: Rule = {
   },
 };
 
-export const noEmojiDecoration: Rule = {
+const noEmojiDecoration: Rule = {
   id: "prose/plain-headings",
   level: "warn",
   description: "Section headings are words only",
@@ -80,7 +80,7 @@ export const noEmojiDecoration: Rule = {
 const STOP = new Set("a an and are as at be but by for from in is it its of on or so that the this to with you your".split(" "));
 const words = (t: string): string[] => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w && !STOP.has(w));
 
-export const taglineRepeat: Rule = {
+const taglineRepeat: Rule = {
   id: "prose/says-it-once",
   level: "warn",
   description: "The opening paragraphs add to the tagline",
@@ -104,7 +104,7 @@ export const taglineRepeat: Rule = {
   },
 };
 
-export const paragraphLength: Rule = {
+const paragraphLength: Rule = {
   id: "prose/paragraph-length",
   level: "warn",
   description: "A paragraph stays within the sentence limit",
@@ -120,7 +120,7 @@ export const paragraphLength: Rule = {
   },
 };
 
-export const inlineCode: Rule = {
+const inlineCode: Rule = {
   id: "prose/code-outside-sentences",
   level: "warn",
   description: "Code sits in a table, a link, or a short clause that names it on its own",
@@ -145,7 +145,7 @@ export const inlineCode: Rule = {
   },
 };
 
-export const disclaimers: Rule = {
+const disclaimers: Rule = {
   id: "prose/unhedged",
   level: "warn",
   description: "The artifact speaks for itself, without disclaimers",

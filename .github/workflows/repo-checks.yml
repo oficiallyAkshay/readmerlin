@@ -1,0 +1,142 @@
+# One job, one step per tool, on every pull request with no path filter. Each
+# step runs even when an earlier one failed (`!cancelled()`), and the job
+# fails when a blocking step does. A warn-only step sets continue-on-error, so
+# it shows red or a summary but never holds the merge.
+name: repo-checks
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: repo-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A read-only token, and no secret anywhere in this job.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # spillproof and osv-scanner read the base commit and the history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The hook tools install into ~/.cache/pre-commit; the key matches the
+      # one ci.yml uses, so the two jobs share one cache entry.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # Security of the workflow files. Blocks. The version is the hook's rev
+      # in .pre-commit-config.yaml, which Dependabot raises.
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        run: pipx run pre-commit==4.7.0 run zizmor --all-files --show-diff-on-failure
+
+      # Mistakes in the workflow files. Blocks.
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        run: pipx run pre-commit==4.7.0 run actionlint --all-files --show-diff-on-failure
+
+      # The public rules only: the action takes no private word list.
+      - name: spillproof
+        if: ${{ !cancelled() }}
+        uses: oficiallyAkshay/spillproof@0d75456e6d075f2447c77567db00dee024f2349d # v0.3.1
+
+      # Blocks only a hole this pull request adds: the lockfile on the head is
+      # scanned, then the one on the base, and only an advisory the base does
+      # not already have fails the step. Exit 0 and 1 mean clean and holes
+      # found; any other exit, or output that is not JSON, is a crash and fails.
+      - name: osv-scanner
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          image=$(sed -n 's/^FROM //p' .github/tools/osv-scanner/Dockerfile)
+          scan() {
+            code=0
+            docker run --rm -v "$PWD:/w" -w /w "${image}" scan source --format json -L "$1" > "$2" || code=$?
+            if [ "${code}" -gt 1 ]; then
+              echo "osv-scanner crashed on $1 (exit ${code})" >&2
+              exit 1
+            fi
+          }
+          scan package-lock.json osv-head.json
+          if git cat-file -e "${BASE_SHA}:package-lock.json" 2>/dev/null; then
+            mkdir -p osv-base
+            git show "${BASE_SHA}:package-lock.json" > osv-base/package-lock.json
+            scan osv-base/package-lock.json osv-base.json
+          else
+            echo '{"results":[]}' > osv-base.json
+          fi
+          node -e '
+            const fs = require("fs");
+            const keys = (f) => new Set(JSON.parse(fs.readFileSync(f, "utf8")).results.flatMap((r) =>
+              r.packages.flatMap((p) => (p.vulnerabilities || []).map((v) => v.id + " " + p.package.name + "@" + p.package.version))));
+            const base = keys("osv-base.json");
+            const added = [...keys("osv-head.json")].filter((k) => !base.has(k));
+            if (added.length) {
+              console.error("This pull request adds:\n" + added.join("\n"));
+              process.exit(1);
+            }
+            console.log("no vulnerability added; " + base.size + " already on the base branch");
+          '
+
+      # Broken links between the repository's own files. Blocks.
+      - name: lychee
+        if: ${{ !cancelled() }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --no-progress --include-fragments README.md AGENTS.md .github docs skills
+          fail: true
+
+      # Links to other sites. Only warns.
+      - name: lychee-outside
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --scheme https --scheme http --max-retries 2 --timeout 20 --accept 200..=299,429 README.md AGENTS.md .github docs skills
+          fail: true
+
+      # Copies in the source. Warns only: the run summary lists them, the ones
+      # that touch a file this pull request changed first.
+      - name: jscpd
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only "${BASE_SHA}" HEAD > changed.txt
+          npx --no-install jscpd src --silent --reporters json --output jscpd-report
+          node -e '
+            const fs = require("fs");
+            const changed = new Set(fs.readFileSync("changed.txt", "utf8").split("\n").filter(Boolean));
+            const dups = JSON.parse(fs.readFileSync("jscpd-report/jscpd-report.json", "utf8")).duplicates || [];
+            const row = (d) => "- " + d.firstFile.name + ":" + d.firstFile.start + " and " + d.secondFile.name + ":" + d.secondFile.start + " (" + d.lines + " lines)";
+            const isNew = (d) => changed.has(d.firstFile.name) || changed.has(d.secondFile.name);
+            const out = ["### jscpd", "", dups.length + " copies in src."];
+            const fresh = dups.filter(isNew);
+            if (fresh.length) out.push("", "In files this pull request changed:", ...fresh.map(row));
+            const old = dups.filter((d) => !isNew(d));
+            if (old.length) out.push("", "Elsewhere:", ...old.map(row));
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join("\n") + "\n");
+            if (dups.length) { console.log("::warning::jscpd found " + dups.length + " copies; see the run summary"); process.exit(1); }
+          '
+
+      # Unused files, exports and dependencies. Blocks. The exceptions, each
+      # with its reason, are in knip.jsonc.
+      - name: knip
+        if: ${{ !cancelled() }}
+        run: npx --no-install knip

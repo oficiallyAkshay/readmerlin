@@ -33,7 +33,7 @@ async function fetchText(fetchFn: typeof fetch, url: string): Promise<string | n
   return svgCache.get(url)!;
 }
 
-export const badgesLinked: Rule = {
+const badgesLinked: Rule = {
   id: "badges/linked",
   level: "fail",
   pages: true,
@@ -44,7 +44,7 @@ export const badgesLinked: Rule = {
       .map((i) => ({ message: "Badge is not a link.", line: i.line, repair: "Wrap it in a link to the thing it states: the workflow, the coverage page, the host notes." })),
 };
 
-export const badgesLogoPresent: Rule = {
+const badgesLogoPresent: Rule = {
   id: "badges/logo-present",
   level: "warn",
   pages: true,
@@ -55,7 +55,7 @@ export const badgesLogoPresent: Rule = {
       .map((i) => ({ message: "Shields badge without a logo.", line: i.line, repair: "Add logo=<simple-icons slug> if one exists. Label-only is fine for a host with no mark." })),
 };
 
-export const badgesLogo: Rule = {
+const badgesLogo: Rule = {
   id: "badges/logo-renders",
   level: "fail",
   pages: true,
@@ -72,7 +72,7 @@ export const badgesLogo: Rule = {
   },
 };
 
-export const ciMatchesRemote: Rule = {
+const ciMatchesRemote: Rule = {
   id: "badges/ci-matches-remote",
   level: "fail",
   pages: true,
@@ -92,7 +92,7 @@ export const ciMatchesRemote: Rule = {
   },
 };
 
-export const staticStatus: Rule = {
+const staticStatus: Rule = {
   id: "badges/live-status",
   level: "fail",
   pages: true,
@@ -109,7 +109,7 @@ function short(n: number): string {
   return n >= 1e6 ? `${one(n / 1e6)}M` : n >= 1000 ? `${one(n / 1000)}k` : String(n);
 }
 
-export const countSource: Rule = {
+const countSource: Rule = {
   id: "badges/count-source",
   level: "fail",
   pages: true,
@@ -151,7 +151,7 @@ export const countSource: Rule = {
   },
 };
 
-export const rowLength: Rule = {
+const rowLength: Rule = {
   id: "badges/row-length",
   level: "warn",
   pages: true,
@@ -187,7 +187,7 @@ export const rowLength: Rule = {
 
 const CI_BADGE_RE = /actions\/workflow\/status\/|\/actions\/workflows\/[^"'\s)]*badge\.svg|\/workflows\/[^"'\s)]*\.svg|shields\.io\/(github\/checks-status|github\/check-runs|circleci|travis|gitlab\/pipeline|appveyor|azure-devops\/build)\b|circleci\.com\/[^"'\s)]*\.svg|travis-ci\.(com|org)\/[^"'\s)]*\.svg/i;
 
-export const noCiBadge: Rule = {
+const noCiBadge: Rule = {
   id: "badges/carry-facts",
   level: "fail",
   pages: true,
@@ -200,7 +200,7 @@ export const noCiBadge: Rule = {
 
 const RAW_BADGE_RE = /https?:\/\/(img\.shields\.io|badgen\.net)\/\S+/i;
 
-export const noRawUrls: Rule = {
+const noRawUrls: Rule = {
   id: "badges/shown-as-badges",
   level: "fail",
   // README only: a recipe template on CONTRIBUTING or a docs page is exactly where a raw badge URL belongs.
@@ -220,7 +220,7 @@ export const noRawUrls: Rule = {
 
 const FACT_LABELS = /^(license|licence|node|nodejs|node\.js|python|go|golang|ruby|java|rust|php|dotnet|swift|kotlin|deno|bun|typescript|platform|os|agent|version|v|release|api|schema|since|made with|built with|runs on|works with|style|code style)$/i;
 
-export const claimsBacked: Rule = {
+const claimsBacked: Rule = {
   id: "badges/claims-backed",
   level: "warn",
   pages: true,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+A new `repo-checks` workflow runs on every pull request with one step for each of zizmor, actionlint, spillproof, osv-scanner, lychee, jscpd and knip. Only a vulnerability the pull request adds fails osv-scanner, lychee fails only for a broken link between the repo's own files, and jscpd and the outside-links step only warn. It replaces the dependency-review workflow and takes over the actionlint, zizmor and Spillproof steps from `ci.yml`. knip now runs too, and about seventy exports that nothing outside their file used are no longer exported.
+
 The `context` command now hides a Google API key, a Slack session token and a private key header, the same credential shapes the privacy check fails on; both read one list, and a word such as `risk-assessment` is no longer masked. The privacy check now also catches a private key header at the start of a line. A size read from an `<img>` or SVG tag no longer comes from a longer attribute that ends in the same name, so `stroke-width` no longer stands in for `width` and `data-src` no longer stands in for `src`. A program that calls `check()` without an `exec` option now runs no count command, the same as the command line without `--exec`.
 
 ## 1.2.0

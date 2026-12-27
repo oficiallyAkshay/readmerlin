@@ -41,4 +41,4 @@ export async function gather(dir: string): Promise<RepoContext> {
   };
 }
 
-export type { RepoContext, PackageInfo } from "./types.js";
+export type { RepoContext } from "./types.js";

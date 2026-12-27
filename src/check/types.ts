@@ -34,7 +34,7 @@ export interface Doc {
   kind: "readme" | "page";
 }
 
-export interface RuleContext {
+interface RuleContext {
   doc: Doc;
   config: Config;
   links: boolean;
@@ -43,7 +43,7 @@ export interface RuleContext {
   fetch: typeof fetch;
 }
 
-export type RuleFinding = Omit<Finding, "id" | "level"> & { level?: "warn" };
+type RuleFinding = Omit<Finding, "id" | "level"> & { level?: "warn" };
 
 export interface Rule {
   id: string;
