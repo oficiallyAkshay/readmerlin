@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { request } from "../http.js";
 import { cacheFile } from "../cache.js";
 
 const LATEST = "https://raw.githubusercontent.com/oficiallyAkshay/readmerlin/main/package.json";
@@ -37,7 +38,7 @@ export async function updateNotice(current: string, fetchFn: typeof fetch = glob
   if (latest === undefined) {
     latest = "";
     try {
-      const res = await fetchFn(LATEST, { signal: AbortSignal.timeout(4000) });
+      const res = await request(fetchFn, LATEST, { timeoutMs: 4000 });
       if (res.ok) {
         const v = ((await res.json()) as { version?: unknown }).version;
         // Only a version number is ever printed, so the file on the network cannot put anything else on the screen.

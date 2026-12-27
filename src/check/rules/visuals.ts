@@ -4,11 +4,11 @@ import { imageSize } from "image-size";
 import { stabilize } from "../../text.js";
 import { headCommit } from "../../context/git.js";
 import { HERO_DIR } from "../../context/readers.js";
-import { attr, collectImages, decodeEntities, localPath as repoPath } from "../util.js";
+import { attr, collectImages, decodeEntities, localPath } from "../util.js";
 import type { Doc, Rule } from "../types.js";
 
 const isRemote = (s: string) => /^(https?:)?\/\//i.test(s) || /^data:/i.test(s);
-const localPath = (doc: Doc, src: string): string => repoPath(doc.repoRoot, src, doc.dir) ?? "\0outside";
+const localOf = (doc: Doc, src: string): string => localPath(doc.repoRoot, src, doc.dir) ?? "\0outside";
 
 const imagesExist: Rule = {
   id: "visuals/images-exist",
@@ -20,7 +20,7 @@ const imagesExist: Rule = {
     for (const i of collectImages(doc)) {
       if (!i.badge && !i.source && !i.alt.trim()) out.push({ message: "Image without alt text.", line: i.line, repair: "Say in one sentence what the picture shows." });
       if (i.badge || isRemote(i.src)) continue;
-      if (!existsSync(localPath(doc, i.src))) out.push({ message: `Image not found: ${i.src}`, line: i.line, repair: "Commit the file or fix the path." });
+      if (!existsSync(localOf(doc, i.src))) out.push({ message: `Image not found: ${i.src}`, line: i.line, repair: "Commit the file or fix the path." });
     }
     return out;
   },
@@ -44,7 +44,7 @@ const rasterWarning: Rule = {
   run: ({ doc }) =>
     collectImages(doc)
       // A screenshot hero with its capture sidecar is real output by construction.
-      .filter((i) => !i.badge && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(i.src) && !existsSync(localPath(doc, i.src).replace(/\.[^./]+$/, ".capture.json")))
+      .filter((i) => !i.badge && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(i.src) && !existsSync(localOf(doc, i.src).replace(/\.[^./]+$/, ".capture.json")))
       .map((i) => ({ message: "Raster image.", line: i.line, repair: "Fine if it is real output at real proportions. Otherwise draw it as an SVG." })),
 };
 
@@ -56,7 +56,7 @@ const imageHeight: Rule = {
     const out = [];
     for (const i of collectImages(doc)) {
       if (i.badge || isRemote(i.src)) continue;
-      const p = localPath(doc, i.src);
+      const p = localOf(doc, i.src);
       if (!existsSync(p)) continue;
       let w: number | undefined;
       let h: number | undefined;
@@ -87,7 +87,7 @@ const specBeside: Rule = {
     const out = [];
     for (const i of collectImages(doc)) {
       if (i.badge || i.inHero || isRemote(i.src) || !/\.svg(\?|$)/i.test(i.src)) continue;
-      const p = localPath(doc, i.src);
+      const p = localOf(doc, i.src);
       if (!existsSync(p)) continue;
       const dir = dirname(p);
       const base = basename(p, extname(p));
@@ -126,7 +126,7 @@ const specAgrees: Rule = {
     const out = [];
     for (const i of collectImages(doc)) {
       if (i.badge || !i.inHero || isRemote(i.src) || !/\.svg(\?|$)/i.test(i.src)) continue;
-      const p = localPath(doc, i.src);
+      const p = localOf(doc, i.src);
       const specFile = p.replace(/\.svg$/i, ".hero.json");
       if (!existsSync(p) || !existsSync(specFile)) continue;
       let labels: string[];
@@ -242,7 +242,7 @@ function localSvgs(doc: Doc): Array<{ src: string; line: number; text: string }>
   const out: Array<{ src: string; line: number; text: string }> = [];
   for (const i of collectImages(doc)) {
     if (i.badge || isRemote(i.src) || !/\.svg(\?|$)/i.test(i.src)) continue;
-    const p = localPath(d, i.src);
+    const p = localOf(d, i.src);
     if (!existsSync(p)) continue;
     try {
       out.push({ src: i.src, line: i.line, text: readFileSync(p, "utf8") });

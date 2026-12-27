@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import { remoteOf } from "../../context/git.js";
 import { MARKLESS_HOST_BADGES } from "../../context/readers.js";
+import { request } from "../../http.js";
 import { stabilize } from "../../text.js";
 import { visit } from "unist-util-visit";
 import { toString } from "mdast-util-to-string";
@@ -21,7 +22,7 @@ async function fetchText(fetchFn: typeof fetch, url: string): Promise<string | n
       url,
       (async () => {
         try {
-          const res = await fetchFn(url, { headers: { accept: "image/svg+xml" }, signal: AbortSignal.timeout(8000) });
+          const res = await request(fetchFn, url, { accept: "image/svg+xml" });
           if (!res.ok) return null;
           return await res.text();
         } catch {

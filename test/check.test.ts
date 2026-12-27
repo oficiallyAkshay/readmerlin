@@ -19,13 +19,13 @@ describe("check", () => {
   });
 });
 
-import { writeFileSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
+import { plainRepo } from "./repo.js";
 import { join } from "node:path";
 
 describe("prose/about-the-product", () => {
   const run = async (body: string) => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-"));
+    const dir = plainRepo();
     const f = join(dir, "README.md");
     writeFileSync(f, `# t\n\n**b**\n\nc\n\n## s\n\n${body}\n`);
     const r = await check(f, { format: "json", links: false });
@@ -40,7 +40,7 @@ describe("prose/about-the-product", () => {
 
 describe("honesty/comparison-links", () => {
   const run = async (header: string) => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-"));
+    const dir = plainRepo();
     const f = join(dir, "README.md");
     writeFileSync(f, `# t\n\n**b**\n\nc\n\n## How it compares\n\n| | ${header} |\n| --- | --- |\n| Output | Pages |\n`);
     return (await check(f, { format: "json", links: false, repoRoot: dir })).findings.filter((x) => x.id === "honesty/comparison-links");
@@ -58,7 +58,7 @@ describe("honesty/comparison-links", () => {
 
 describe("compare spec", () => {
   it("warns when the table's columns or rows differ from readmerlin.json", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-"));
+    const dir = plainRepo();
     writeFileSync(join(dir, "readmerlin.json"), JSON.stringify({ compare: { repos: ["acme/tool"], rows: ["Output", "Model"] } }));
     const f = join(dir, "README.md");
     writeFileSync(f, `# t\n\n**b**\n\nc\n\n## How it compares\n\n| | [me/t](https://github.com/me/t) | [acme/other](https://github.com/acme/other) |\n| --- | --- | --- |\n| Output | Pages | Pages |\n`);
@@ -67,7 +67,7 @@ describe("compare spec", () => {
     expect(msgs.some((m) => /rows are output, the spec says output, model/.test(m))).toBe(true);
   });
   it("keeps a short heading as written when it has no link", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-"));
+    const dir = plainRepo();
     writeFileSync(join(dir, "readmerlin.json"), JSON.stringify({ compare: { repos: ["acme/tool"] } }));
     const f = join(dir, "README.md");
     writeFileSync(f, `# t\n\n**b**\n\nc\n\n## How it compares\n\n| | [me/t](https://github.com/me/t) | tool |\n| --- | --- | --- |\n| Output | Pages | Pages |\n`);
@@ -78,7 +78,7 @@ describe("compare spec", () => {
 
 describe("works-with row", () => {
   it("warns on a missing host badge and on a ❌ item that says never twice", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-"));
+    const dir = plainRepo();
     writeFileSync(join(dir, "readmerlin.json"), JSON.stringify({ worksWith: ["Claude Code"] }));
     const f = join(dir, "README.md");
     writeFileSync(f, `# t\n\n**b**\n\nc\n\n## Security and limits\n\nNo credential.\n\n- ❌ Never sends telemetry\n`);

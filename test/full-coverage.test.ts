@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { check } from "../src/check/index.js";
 import { loadConfig } from "../src/check/config.js";
@@ -11,11 +10,11 @@ import { runCheck } from "../src/commands/check.js";
 import { gather } from "../src/context/index.js";
 import { toMarkdown } from "../src/context/markdown.js";
 
-import { HERO, QUICK, findingsFor, gitRepo, idsOf, repo } from "./repo.js";
+import { HERO, QUICK, findingsFor, gitRepo, idsOf, plainRepo, repo } from "./repo.js";
 
 describe("config: JSON.parse throwing something other than an Error", () => {
   it("falls back to String(e) in the thrown message", () => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-cfg-"));
+    const dir = plainRepo();
     writeFileSync(join(dir, "readmerlin.json"), "{}");
     // JSON.parse itself only ever throws a real SyntaxError; this stands in for something else
     // (a monkey-patched JSON, a runtime that throws a plain value) throwing through the same catch.
@@ -78,7 +77,7 @@ describe("honesty/comparison-marks: an html comparison cell that is not yes/no",
 
 describe("compare spec: rows that already match", () => {
   it("says nothing about rows when the table's rows already match readmerlin.json", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-cmp-"));
+    const dir = plainRepo();
     writeFileSync(join(dir, "readmerlin.json"), JSON.stringify({ compare: { rows: ["Output"] } }));
     const f = join(dir, "README.md");
     writeFileSync(f, `# t\n\n**b**\n\nc\n\n## How it compares\n\n| | [acme/other](https://github.com/acme/other) |\n| --- | --- |\n| Output | Pages |\n`);
@@ -157,7 +156,7 @@ describe("runCheck: an update notice the network says is newer", () => {
 
 describe("toMarkdown: a command with no name, and an mcp server with no args", () => {
   it("prints an empty label for the nameless command", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-md-"));
+    const dir = plainRepo();
     writeFileSync(join(dir, "README.md"), "# t\n");
     const base = await gather(dir);
     const md = toMarkdown({ ...base, commands: [{ path: "commands/x.md", description: "does a thing" }] });
@@ -165,7 +164,7 @@ describe("toMarkdown: a command with no name, and an mcp server with no args", (
   });
 
   it("joins just the command when a server declares no args at all", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "rm-md2-"));
+    const dir = plainRepo();
     writeFileSync(join(dir, "README.md"), "# t\n");
     const base = await gather(dir);
     const md = toMarkdown({ ...base, mcp: [{ path: ".mcp.json", servers: [{ name: "svc", command: "npx" }] }] });

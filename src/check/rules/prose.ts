@@ -1,5 +1,6 @@
 import { toString } from "mdast-util-to-string";
 import { stabilize } from "../../text.js";
+import { htmlOf } from "../doc.js";
 import { EMOJI_RE, maskedText, paragraphs, proseLines, sentences } from "../util.js";
 import type { Rule } from "../types.js";
 
@@ -85,7 +86,7 @@ const taglineRepeat: Rule = {
   level: "warn",
   description: "The opening paragraphs add to the tagline",
   run: ({ doc }) => {
-    const html = doc.hero.filter((n) => n.type === "html").map((n) => (n as { value: string }).value).join("\n");
+    const html = htmlOf(doc.hero);
     const bolds = [...html.matchAll(/<(b|strong)>([\s\S]*?)<\/\1>/gi)].map((m) => stabilize(m[2], /<[^>]+>/g, ""));
     for (const p of paragraphs(doc.hero)) for (const c of p.children) if (c.type === "strong") bolds.push(toString(c));
     const tagline = bolds.flatMap((b) => sentences(b)).map(words).filter((w) => w.length >= 3);

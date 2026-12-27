@@ -1,6 +1,7 @@
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
 import { contributingFiles, readManifest } from "../../context/readers.js";
+import { stabilize } from "../../text.js";
 import { htmlOf } from "../doc.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,10 +34,7 @@ const heroExists: Rule = {
       .map((p) => toString(p as never).trim())
       .filter(Boolean);
     // What is left of the html once the title and the bold lines are gone.
-    const plainHtml = html
-      .replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi, "")
-      .replace(/<(b|strong)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
-      .replace(/<[^>]+>/g, "\n")
+    const plainHtml = stabilize(html.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi, "").replace(/<(b|strong)\b[^>]*>[\s\S]*?<\/\1>/gi, ""), /<[^>]+>/g, "\n")
       .split("\n")
       .map((s) => s.trim())
       .filter(Boolean);
@@ -132,7 +130,7 @@ const enableStep: Rule = {
         if (node.type === "html" && /<code>[^<]*<\/code>/.test(node.value) && INSTALL_RE.test(node.value)) found = true;
       });
       // The sentence may sit in a paragraph, a list item or an html block.
-      if (INSTALL_PROSE_RE.test(toString(n).replace(/<[^>]+>/g, " "))) found = true;
+      if (INSTALL_PROSE_RE.test(stabilize(toString(n), /<[^>]+>/g, " "))) found = true;
       if (found) break;
     }
     // The product's own README may carry no install sentence at all when CONTRIBUTING holds the step in a code block.

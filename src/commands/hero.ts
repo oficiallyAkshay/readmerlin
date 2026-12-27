@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
+import { request } from "../http.js";
 import { loadConfig } from "../check/config.js";
 import { headCommit, remoteOf } from "../context/git.js";
 import { HERO_DIR, readManifest } from "../context/readers.js";
@@ -35,7 +36,7 @@ export function siteCandidates(root: string): string[] {
 export async function findSite(candidates: string[], fetchImpl: typeof fetch): Promise<string | undefined> {
   for (const url of candidates) {
     try {
-      const res = await fetchImpl(url, { redirect: "follow", signal: AbortSignal.timeout(10_000) });
+      const res = await request(fetchImpl, url, { redirect: "follow", timeoutMs: 10_000 });
       if (res.ok) return url;
     } catch {
       /* not reachable: try the next one */

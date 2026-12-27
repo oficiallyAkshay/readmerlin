@@ -1,5 +1,6 @@
 import { BADGED_HOSTS, CLONOMETER_URL, hostBadgeSrc, readPackages, REGISTRIES, type Registry } from "../../context/readers.js";
 import { remoteOf } from "../../context/git.js";
+import { request } from "../../http.js";
 import { collectImages } from "../util.js";
 import type { Rule } from "../types.js";
 
@@ -7,7 +8,7 @@ import type { Rule } from "../types.js";
 async function published(fetchFn: typeof fetch, registry: Registry, name: string): Promise<boolean | undefined> {
   const url = REGISTRIES[registry].lookup(name);
   try {
-    const res = await fetchFn(url, { headers: { accept: "application/json", "user-agent": "readmerlin registry check" }, signal: AbortSignal.timeout(8000) });
+    const res = await request(fetchFn, url, { accept: "application/json" });
     await res.body?.cancel();
     if (res.status === 404) return false;
     return res.ok ? true : undefined;

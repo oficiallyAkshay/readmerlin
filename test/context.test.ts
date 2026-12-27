@@ -197,7 +197,7 @@ describe("context json output", () => {
   it("prints a credential in the README and an MCP url masked", async () => {
     const { runContext } = await import("../src/commands/context.js");
     const key = "gh" + "p_" + "b2".repeat(10);
-    const dir = mkdtempSync(join(tmpdir(), "rm-json-"));
+    const dir = repo();
     writeFileSync(join(dir, "README.md"), `# Tool\n\nUse ${key} here.\n`);
     writeFileSync(join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { s: { url: `https://h.example/sse?${"tok" + "en"}=${key}` } } }));
     let out = "";
