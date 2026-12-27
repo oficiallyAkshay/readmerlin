@@ -7,10 +7,10 @@
 # with a read-only token and hands on only the built script. commit holds
 # write access and runs no npm or node: it copies that one file, commits it
 # and pushes. That push starts the pull request's workflows on the new head,
-# but GitHub holds each of those runs at action_required until someone
-# approves it, which left auto-merge armed and blocked. So commit approves
-# the waiting runs on the commit it pushed, and the required ci check runs on
-# the head that merges.
+# and GitHub holds each of those runs at action_required until a person
+# approves it. Nothing here approves them: a bump that changes the shipped
+# script waits for the owner, and a bump that leaves it unchanged pushes
+# nothing and merges on its own.
 name: rebuild script
 
 on:
@@ -58,8 +58,6 @@ jobs:
     permissions:
       # Push the rebuilt script to the Dependabot branch.
       contents: write
-      # Approve the waiting runs on the new head.
-      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,10 +70,9 @@ jobs:
       # A script equal to the committed one ends the run green with no commit.
       # When Dependabot pushed again meanwhile, the push is refused because
       # the branch moved, and the run for the newer head does the rebuild.
-      - name: commit and approve the new head's runs
+      - name: commit the rebuilt script
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           cp "${RUNNER_TEMP}/skill-script/readmerlin.mjs" skills/readmerlin/scripts/readmerlin.mjs
@@ -89,26 +86,3 @@ jobs:
           git commit -m "Rebuild the script the skill carries"
           gh auth setup-git
           git push origin "HEAD:refs/heads/${HEAD_REF}"
-          # The runs appear over a few seconds after the push, so list them
-          # again once the first shows up. This run's own workflow goes last:
-          # once approved, it cancels this run.
-          sha=$(git rev-parse HEAD)
-          waiting() {
-            gh api "repos/${GH_REPO}/actions/runs?head_sha=${sha}&event=pull_request" \
-              --jq '[.workflow_runs[] | select(.conclusion == "action_required")]
-                    | sort_by(.path == ".github/workflows/rebuild-script.yml") | .[].id'
-          }
-          ids=""
-          for _ in $(seq 1 12); do
-            sleep 10
-            if [ -n "$(waiting)" ]; then sleep 15; ids=$(waiting); break; fi
-          done
-          # No run to approve leaves auto-merge armed and blocked behind
-          # green checks, so fail loudly instead.
-          if [ -z "$ids" ]; then
-            echo "::error::pushed ${sha} but found no run waiting for approval"
-            exit 1
-          fi
-          for id in $ids; do
-            gh api -X POST "repos/${GH_REPO}/actions/runs/${id}/approve"
-          done
