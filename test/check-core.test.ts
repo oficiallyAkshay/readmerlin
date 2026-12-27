@@ -22,22 +22,17 @@ describe("loadConfig", () => {
     expect(() => loadConfig(undefined, repo({ "readmerlin.json": JSON.stringify({ maxSections: "8" }) }))).toThrow(/readmerlin\.json: maxSections must be an integer$/);
     expect(loadConfig(undefined, repo({ "readmerlin.json": JSON.stringify({ killList: ["A"], maxSections: 3 }) }))).toMatchObject({ killList: ["A"], maxSections: 3 });
   });
-  it("keeps warn and fail rule levels and drops one that is neither", () => {
-    const dir = repo({ "readmerlin.json": JSON.stringify({ rules: { "a/b": "warn", "c/d": "fail", "e/f": "off", "g/h": "bogus" } }) });
+  it("keeps warn, fail and off rule levels", () => {
+    const dir = repo({ "readmerlin.json": JSON.stringify({ rules: { "a/b": "warn", "c/d": "fail", "e/f": "off" } }) });
     const cfg = loadConfig(undefined, dir);
     expect(cfg.rules).toEqual({ "a/b": "warn", "c/d": "fail", "e/f": "off" });
   });
-  it("keeps worksWith and compare only in their documented shapes", () => {
-    const listed = repo({ "readmerlin.json": JSON.stringify({ worksWith: ["Claude Code", 3], compare: { repos: "acme/x", rows: ["Output", 5] } }) });
-    expect(loadConfig(undefined, listed).worksWith).toEqual(["Claude Code"]);
-    expect(loadConfig(undefined, listed).compare).toEqual({ repos: [], rows: ["Output"] });
-    const bare = repo({ "readmerlin.json": JSON.stringify({ worksWith: "Claude Code", compare: null }) });
-    expect(loadConfig(undefined, bare).worksWith).toBeUndefined();
-    expect(loadConfig(undefined, bare).compare).toBeUndefined();
-  });
-  it("lets check read a README whose worksWith is not a list, instead of throwing", async () => {
-    const dir = repo({ "readmerlin.json": JSON.stringify({ worksWith: "Claude Code" }), "README.md": "# t\n\nHello.\n" });
-    await expect(check(join(dir, "README.md"), { format: "json", links: false })).resolves.toHaveProperty("findings");
+  it("accepts worksWith and compare in their documented shapes and names a field that breaks them", () => {
+    const ok = repo({ "readmerlin.json": JSON.stringify({ worksWith: ["Claude Code"], compare: { rows: ["Output"] } }) });
+    expect(loadConfig(undefined, ok).worksWith).toEqual(["Claude Code"]);
+    expect(loadConfig(undefined, ok).compare).toEqual({ repos: [], rows: ["Output"] });
+    expect(() => loadConfig(undefined, repo({ "readmerlin.json": JSON.stringify({ worksWith: "Claude Code" }) }))).toThrow(/worksWith must be an array of strings/);
+    expect(() => loadConfig(undefined, repo({ "readmerlin.json": JSON.stringify({ compare: { repos: ["nope"] } }) }))).toThrow(/compare\.repos\[0\] does not match/);
   });
   it("falls back to the default config when the file at cwd is missing, with no explicit path given", () => {
     const dir = repo();

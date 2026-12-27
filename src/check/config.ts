@@ -1,5 +1,43 @@
 import { existsSync, readFileSync } from "node:fs";
+import schema from "../../readmerlin.schema.json";
 import type { Config, Level } from "./types.js";
+
+interface Schema {
+  type?: string;
+  enum?: string[];
+  minimum?: number;
+  pattern?: string;
+  items?: Schema;
+  properties?: Record<string, Schema>;
+  additionalProperties?: boolean | Schema;
+}
+
+const A: Record<string, string> = { string: "a string", integer: "an integer", boolean: "true or false", object: "an object", array: "an array" };
+
+/** The first way a value breaks its schema, as "field must be ...", or undefined. Covers the keywords readmerlin.schema.json uses. */
+function validate(v: unknown, s: Schema, at: string): string | undefined {
+  const name = at || "the file";
+  if (s.enum) return s.enum.includes(v as string) ? undefined : `${name} must be one of ${s.enum.join(", ")}`;
+  const ok = s.type === "integer" ? Number.isInteger(v) : s.type === "array" ? Array.isArray(v) : s.type === "object" ? typeof v === "object" && v !== null && !Array.isArray(v) : typeof v === s.type;
+  if (s.type && !ok) return `${name} must be ${s.type === "array" && s.items?.type ? `an array of ${s.items.type}s` : A[s.type]}`;
+  if (typeof v === "number" && s.minimum !== undefined && v < s.minimum) return `${name} must be at least ${s.minimum}`;
+  if (typeof v === "string" && s.pattern && !new RegExp(s.pattern).test(v)) return `${name} does not match ${s.pattern}`;
+  if (Array.isArray(v) && s.items) {
+    for (let i = 0; i < v.length; i++) {
+      const bad = validate(v[i], s.items, `${at}[${i}]`);
+      if (bad) return s.items.type && !s.items.enum && typeof v[i] !== s.items.type ? `${name} must be an array of ${s.items.type}s` : bad;
+    }
+  }
+  if (s.type === "object" && ok) {
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      const sub = s.properties?.[k] ?? (typeof s.additionalProperties === "object" ? s.additionalProperties : undefined);
+      if (!sub) return `${at ? `${at}.` : ""}${k} is not a known field`;
+      const bad = validate(x, sub, at ? `${at}.${k}` : k);
+      if (bad) return bad;
+    }
+  }
+  return undefined;
+}
 
 export const DEFAULT_CONFIG: Config = {
   rules: {},
@@ -29,23 +67,13 @@ export function loadConfig(path: string | undefined, cwd: string): Config {
   } catch (e) {
     throw new Error(`Config is not valid JSON: ${file} (${e instanceof Error ? e.message : String(e)})`);
   }
-  // A field of the wrong type would crash a rule far from the cause, so it stops the run here and names the field.
-  for (const [key, def] of Object.entries(DEFAULT_CONFIG)) {
-    const v = (raw as Record<string, unknown>)[key];
-    if (v === undefined || key === "maxFindingsPerRule") continue;
-    if (Array.isArray(def) && !(Array.isArray(v) && v.every((x) => typeof x === "string"))) throw new Error(`${file}: ${key} must be an array of strings`);
-    if (typeof def === "number" && !Number.isInteger(v)) throw new Error(`${file}: ${key} must be an integer`);
-  }
-  const rules: Record<string, Level> = {};
-  for (const [k, v] of Object.entries(raw.rules ?? {})) {
-    if (v === "off" || v === "warn" || v === "fail") rules[k] = v;
-  }
+  // The schema the repo ships is the contract: a field it refuses stops the run here and names the field.
+  const problem = validate(raw, schema as Schema, "");
+  if (problem) throw new Error(`${file}: ${problem}`);
+  const rules: Record<string, Level> = raw.rules ?? {};
   // A list of strings is the only shape the rules and the context read; anything else in it is dropped.
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
   const compare = raw.compare ? { repos: strings(raw.compare.repos), rows: strings(raw.compare.rows) } : undefined;
   const worksWith = Array.isArray(raw.worksWith) ? strings(raw.worksWith) : undefined;
-  // A limit that is not a number would cap every rule at nothing, so it falls back to the default.
-  const cap = raw.maxFindingsPerRule;
-  const maxFindingsPerRule = typeof cap === "number" ? Math.floor(cap) : DEFAULT_CONFIG.maxFindingsPerRule;
-  return { ...DEFAULT_CONFIG, ...raw, maxFindingsPerRule, rules, counts: raw.counts ?? {}, packageMode: raw.packageMode === true, compare, worksWith };
+  return { ...DEFAULT_CONFIG, ...raw, rules, counts: raw.counts ?? {}, packageMode: raw.packageMode === true, compare, worksWith };
 }
