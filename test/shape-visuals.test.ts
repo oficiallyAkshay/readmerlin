@@ -139,6 +139,22 @@ describe("visuals/height: unreadable image and missing local file", () => {
   });
 });
 
+describe("visuals/height: phone-only source", () => {
+  const tall = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 908"></svg>';
+  const wide = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300"></svg>';
+  const pic = (media: string) => `<picture>\n<source media="${media}" srcset="assets/readme/phone.svg">\n<img alt="d" src="assets/readme/wide.svg">\n</picture>\n`;
+  const files = { "assets/readme/phone.svg": tall, "assets/readme/wide.svg": wide };
+  it("does not measure a source limited to a narrow screen, and still checks it exists", async () => {
+    const ids = await idsOf(repo(HERO + "\n" + QUICK + "\n" + pic("(max-width: 600px)"), files));
+    expect(ids).not.toContain("visuals/height");
+    const missing = await idsOf(repo(HERO + "\n" + QUICK + "\n" + pic("(max-width: 600px)"), { "assets/readme/wide.svg": wide }));
+    expect(missing).toContain("visuals/images-exist");
+  });
+  it("still measures a source with no narrow-screen limit", async () => {
+    expect(await idsOf(repo(HERO + "\n" + QUICK + "\n" + pic("(min-width: 601px)"), files))).toContain("visuals/height");
+  });
+});
+
 describe("visuals/spec-beside", () => {
   it("passes a diagram svg with a matching .archify.json, and flags one with no spec at all", async () => {
     const withSpec = repo(HERO + "\n" + QUICK + '\n<img alt="d" src="assets/readme/diagram.svg">\n', { "assets/readme/diagram.svg": SVG, "assets/readme/diagram.archify.json": "{}" });
