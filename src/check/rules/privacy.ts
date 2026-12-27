@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -6,7 +5,7 @@ import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
 import type { Table, TableCell } from "mdast";
 import { CREDENTIAL_SOURCE } from "../../credentials.js";
-import { remoteOf } from "../../context/git.js";
+import { remoteOf, trackedRootNames } from "../../context/git.js";
 import { stabilize } from "../../text.js";
 import { proseLines } from "../util.js";
 import type { Doc, Rule } from "../types.js";
@@ -20,19 +19,8 @@ const CONVENTIONAL = [
   /^(src|lib|bin|dist|docs|examples?|tests?|scripts?|assets|references?|skills?|commands?|agents?|hooks?|templates?|schemas?|renderers?|tools?|integrations?|benchmarks?|public|static)$/i,
 ];
 
-/** Top-level names git tracks. Undefined outside a git checkout, so caches and virtualenvs never count. */
 /** Folders a published package keeps at its root: pipeline files. Tools is already conventional above. */
 const PACKAGE_ONLY = [/^\.?workflows?$/];
-
-function trackedRootNames(root: string): string[] | undefined {
-  try {
-    const out = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000, maxBuffer: 64 * 1024 * 1024 });
-    const names = new Set(out.split("\0").filter(Boolean).map((f) => f.split("/")[0]));
-    return names.size ? [...names] : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 const rootFiles: Rule = {
   id: "honesty/root-files",

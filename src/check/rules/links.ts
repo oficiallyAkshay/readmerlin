@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { request } from "../../http.js";
 import { cacheFile } from "../../cache.js";
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
@@ -106,8 +107,6 @@ function saveCache(file: string | undefined, c: Record<string, CacheEntry>): voi
   }
 }
 
-const UA = "readmerlin link check (+https://github.com/oficiallyAkshay/readmerlin)";
-
 // A host that returns one of these to an automated request is refusing the bot, not saying the link is dead.
 // The link exists but was not verified, so this stays a warning rather than a hard fail.
 const REFUSED_STATUSES = new Set([401, 403, 405, 429, 999]);
@@ -115,7 +114,7 @@ const REFUSED_STATUSES = new Set([401, 403, 405, 429, 999]);
 /** HEAD first, GET on refusal, one retry on network error. Returns the status, 0 on a network failure. */
 export async function probe(fetchFn: typeof fetch, url: string, timeoutMs = 15000): Promise<number> {
   const attempt = async (method: "HEAD" | "GET") => {
-    const res = await fetchFn(url, { method, redirect: "follow", headers: { "user-agent": UA, accept: "*/*" }, signal: AbortSignal.timeout(timeoutMs) });
+    const res = await request(fetchFn, url, { method, redirect: "follow", accept: "*/*", timeoutMs });
     if (method === "GET") await res.body?.cancel();
     return res.status;
   };

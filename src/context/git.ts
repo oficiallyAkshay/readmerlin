@@ -16,6 +16,17 @@ export function remoteOf(dir: string): { remote?: string; host?: string; owner?:
   return { remote, host: m[1], owner: m[2], name: m[3] };
 }
 
+/** Top-level names git tracks in a checkout. Undefined outside one, or when nothing is tracked. */
+export function trackedRootNames(root: string): string[] | undefined {
+  try {
+    const out = execFileSync("git", ["-C", root, "ls-files", "-z"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000, maxBuffer: 64 * 1024 * 1024 });
+    const names = new Set(out.split("\0").filter(Boolean).map((f) => f.split("/")[0]));
+    return names.size ? [...names] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The repository's newest commit and its committer date, or undefined outside a git repository or before the first commit. */
 export function headCommit(dir: string): { commit: string; date: string } | undefined {
   try {

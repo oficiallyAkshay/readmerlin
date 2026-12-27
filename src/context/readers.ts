@@ -225,7 +225,7 @@ export function readReadme(root: string): ReadmeInfo {
   // hosts with no shields mirror at all (OpenSSF Best Practices, Scorecard, codecov.io), so a badge
   // from any of those is counted here and left out of the plain image list the same way.
   const badges = images.filter((s) => isBadge(s)).length;
-  const prose = body.replace(/<[^>]+>/g, " ").replace(/```[\s\S]*?```/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
+  const prose = stabilize(body, /<[^>]+>/g, " ").replace(/```[\s\S]*?```/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
   const words = prose.split(/\s+/).filter((w) => /\w/.test(w)).length;
   return { exists: true, title, tagline, headings, badges, images: images.filter((s) => !isBadge(s)), words, text: body.trim() };
 }
