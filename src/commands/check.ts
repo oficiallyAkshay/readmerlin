@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { extname, join, relative, resolve } from "node:path";
 import { check, type CheckOptions } from "../check/index.js";
 import { gitRoot } from "../check/doc.js";
-import { findReadme } from "../context/readers.js";
+import { findContributing, findReadme } from "../context/readers.js";
 import { formatResults } from "../check/format.js";
 import type { CheckResult } from "../check/types.js";
 import { updateNotice } from "./update-notice.js";
@@ -31,13 +31,12 @@ export function expandPages(cwd: string): { files: string[]; root: string } {
   if (readme) files.push(join(root, readme));
   const agents = join(root, "AGENTS.md");
   if (existsSync(agents)) files.push(agents);
-  const ghContributing = join(root, ".github", "CONTRIBUTING.md");
-  const rootContributing = join(root, "CONTRIBUTING.md");
-  if (existsSync(ghContributing)) files.push(ghContributing);
-  else if (existsSync(rootContributing)) files.push(rootContributing);
+  const contributing = findContributing(root);
+  if (contributing) files.push(join(root, contributing));
   const docsDir = join(root, "docs");
   if (existsSync(docsDir)) files.push(...collectMd(docsDir));
-  return { files, root };
+  // docs/CONTRIBUTING.md can be both the CONTRIBUTING and a docs page.
+  return { files: [...new Set(files)], root };
 }
 
 export async function runCheck(files: string[], opts: RunCheckOptions): Promise<number> {

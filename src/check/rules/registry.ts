@@ -1,4 +1,4 @@
-import { BADGED_HOSTS, hostBadgeSrc, readPackages, REGISTRIES, type Registry } from "../../context/readers.js";
+import { BADGED_HOSTS, CLONOMETER_URL, hostBadgeSrc, readPackages, REGISTRIES, type Registry } from "../../context/readers.js";
 import { remoteOf } from "../../context/git.js";
 import { collectImages } from "../util.js";
 import type { Rule } from "../types.js";
@@ -48,7 +48,7 @@ const registryBadges: Rule = {
     if (packages.length === 0 && !badges.some((b) => /\/badges\/clones\.json/.test(b))) {
       const r = remoteOf(doc.repoRoot);
       if (r.host === "github.com" && r.owner && r.name) {
-        out.push({ message: "The repo has no registry package, and the README carries no clone count.", line: 1, repair: `Add the clone badge from \`readmerlin context\`, linked to https://github.com/oficiallyAkshay/clonometer, and run \`readmerlin init-workflow --clones\` for its numbers.` });
+        out.push({ message: "The repo has no registry package, and the README carries no clone count.", line: 1, repair: `Add the clone badge from \`readmerlin context\`, linked to ${CLONOMETER_URL}, and run \`readmerlin init-workflow --clones\` for its numbers.` });
       }
     }
     return out;

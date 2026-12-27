@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { remoteOf } from "../context/git.js";
+import { CLONOMETER_REPO } from "../context/readers.js";
 
 function put(dir: string, name: string, content: string): void {
   const target = join(dir, ".github", "workflows", name);
@@ -10,7 +11,6 @@ function put(dir: string, name: string, content: string): void {
 }
 
 const READMERLIN = "oficiallyAkshay/readmerlin";
-const CLONOMETER = "oficiallyAkshay/clonometer";
 const TAG_RE = /^v\d+\.\d+\.\d+$/;
 
 /** The tag of a repo's latest release, so a workflow's version comment names a real, verifiable tag. Falls back to the highest v* tag when the repo has no release. */
@@ -84,7 +84,7 @@ export async function runInitWorkflow(dir: string, opts: { clones?: boolean; fet
   };
   await pinned(READMERLIN, "readme-check.yml", __WORKFLOW_YML__);
   if (opts.clones) {
-    await pinned(CLONOMETER, "clonometer.yml", __CLONES_YML__);
+    await pinned(CLONOMETER_REPO, "clonometer.yml", __CLONES_YML__);
     const remote = remoteOf(dir);
     const slug = remote.owner && remote.name ? `${remote.owner}/${remote.name}` : "<owner>/<repo>";
     console.log("clonometer.yml needs a TRAFFIC_TOKEN secret: a fine-grained token scoped to this repository, with Contents write and Administration read.");

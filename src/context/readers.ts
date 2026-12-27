@@ -317,6 +317,43 @@ export type Registry = keyof typeof REGISTRIES;
 
 const pkg = (registry: Registry, name: string, file: string): PackageInfo => ({ registry, name, file, badges: REGISTRIES[registry].badges(name) });
 
+/** The body lines of one TOML table, up to the next table header. */
+function tomlTable(toml: string, table: string): string[] | undefined {
+  const lines = toml.split(/\r?\n/);
+  const at = lines.findIndex((l) => l.trim() === `[${table}]`);
+  if (at < 0) return undefined;
+  const rest = lines.slice(at + 1);
+  const end = rest.findIndex((l) => /^\s*\[/.test(l));
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+/** The name and script names of a pyproject.toml, from its [project] table or, failing that, [tool.poetry]. */
+function pyprojectInfo(toml: string): { name: string; bins: string[] } | undefined {
+  for (const table of ["project", "tool.poetry"]) {
+    const name = tomlTable(toml, table)?.map((l) => /^name\s*=\s*["']([^"']+)["']/.exec(l)?.[1]).find(Boolean);
+    if (!name) continue;
+    const bins = (tomlTable(toml, `${table}.scripts`) ?? []).map((l) => /^\s*["']?([\w.-]+)["']?\s*=/.exec(l)?.[1]).filter((b): b is string => !!b);
+    return { name, bins };
+  }
+  return undefined;
+}
+
+/** The manifest beside a README: its name, command names and homepage, from package.json or else pyproject.toml. Names are returned as written; the caller decides what is safe to allow. */
+export function readManifest(dir: string): { name?: string; bins: string[]; homepage?: string } | undefined {
+  if (existsSync(join(dir, "package.json"))) {
+    const j = readJson(dir, "package.json");
+    if (!j) return undefined;
+    const name = str(j.name);
+    const bins = j.bin && typeof j.bin === "object" ? Object.keys(j.bin) : name && typeof j.bin === "string" ? [name.replace(/^@[^/]+\//, "")] : [];
+    return { name, bins, homepage: str(j.homepage) };
+  }
+  if (existsSync(join(dir, "pyproject.toml"))) {
+    const py = pyprojectInfo(readText(dir, "pyproject.toml"));
+    return { name: py?.name, bins: py?.bins ?? [] };
+  }
+  return undefined;
+}
+
 /** Published packages the repo declares. A package is published when it has a name and is not marked private. */
 export function readPackages(root: string): PackageInfo[] {
   const out: PackageInfo[] = [];
@@ -327,9 +364,7 @@ export function readPackages(root: string): PackageInfo[] {
   }
   if (existsSync(join(root, "pyproject.toml"))) {
     const toml = readText(root, "pyproject.toml");
-    // The name key of the [project] or [tool.poetry] table itself, not of a later table or an inline author.
-    const tableName = (table: string) => new RegExp(`^\\[${table}\\]\\s*\\n((?:(?!^\\[)[^\\n]*\\n)*?)^name\\s*=\\s*"([^"]+)"`, "m").exec(toml)?.[2];
-    const inProject = tableName("project") ?? tableName("tool\\.poetry");
+    const inProject = pyprojectInfo(toml)?.name;
     const priv = /Private\s*::\s*Do Not Upload/i.test(toml);
     // Published when it declares a build system; a pyproject that only configures tools is not a package.
     if (inProject && !priv && /\[build-system\]/.test(toml)) {
@@ -353,7 +388,23 @@ export function rootFiles(root: string): string[] {
   return readdirSync(root).filter((n) => !SKIP_DIRS.has(n) && !n.startsWith(".") || n === ".github" || n === ".claude-plugin" || n === ".mcp.json").sort();
 }
 
-const CLONOMETER_URL = "https://github.com/oficiallyAkshay/clonometer";
+/** The clone counter every repo with no package carries, and where its README badge points. */
+export const CLONOMETER_REPO = "oficiallyAkshay/clonometer";
+export const CLONOMETER_URL = `https://github.com/${CLONOMETER_REPO}`;
+
+/** Where the hero capture and its sidecar are written, relative to the repo root. */
+export const HERO_DIR = "assets/readme";
+
+/** The places a repo may keep its CONTRIBUTING, in the order they win. */
+const CONTRIBUTING_PATHS = [".github/CONTRIBUTING.md", "CONTRIBUTING.md", "docs/CONTRIBUTING.md"];
+
+/** Every CONTRIBUTING file the repo has, as paths relative to its root. */
+export function contributingFiles(root: string): string[] {
+  return CONTRIBUTING_PATHS.filter((rel) => existsSync(join(root, rel)));
+}
+
+/** The CONTRIBUTING that wins, relative to the repo root. */
+export const findContributing = (root: string): string | undefined => contributingFiles(root)[0];
 
 // The badge row follows the repo's shape, never the data on hand: a clone badge belongs on a repo with no package before its first count exists.
 export function badgeRow(repo: { host?: string; owner?: string; name?: string }, license: { file: string; spdx?: string } | undefined, packages: PackageInfo[]): BadgeSpec[] {
