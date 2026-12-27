@@ -3,9 +3,5 @@
   "ignore": [
     // A hand-run drawing helper CONTRIBUTING names; no import reaches it.
     "scripts/archify-svg.mjs"
-  ],
-  "ignoreDependencies": [
-    // CI runs it by name in the repo-checks job, which knip does not read.
-    "jscpd"
   ]
 }

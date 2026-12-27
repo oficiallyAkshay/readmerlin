@@ -44,7 +44,20 @@ describe('repo-checks workflow', () => {
   it('moves the tools it runs out of ci.yml, so none runs twice', () => {
     const ci = text('.github/workflows/ci.yml');
     expect(ci).not.toContain('spillproof');
-    expect(ci).toMatch(/SKIP: gitleaks,actionlint,zizmor/);
+    expect(ci).not.toContain('pre-commit hooks');
+    expect(ci).not.toContain('SKIP:');
+  });
+  it('builds the hook tools on main under the key repo-checks restores', () => {
+    const job = parse(text('.github/workflows/ci.yml')).jobs['hook-cache'];
+    expect(job.if).toBe("github.event_name == 'push'");
+    const save = job.steps.find((s: any) => s.uses?.startsWith('actions/cache@'));
+    const restore = steps.find((s) => s.uses?.startsWith('actions/cache/restore@'))!;
+    expect(save.with.key).toBe(restore.with.key);
+    expect(save.with.key).toMatch(/^hook-tools-.*hashFiles\('\.pre-commit-config\.yaml'\)/);
+    expect(save.with.path).toBe(restore.with.path);
+  });
+  it('keeps no knip ignore for jscpd', () => {
+    expect(text('knip.jsonc')).not.toContain('jscpd');
   });
   it('drops the dependency-review workflow', () => {
     expect(existsSync(url('.github/workflows/dependency-review.yml'))).toBe(false);

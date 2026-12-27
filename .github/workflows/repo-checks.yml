@@ -31,12 +31,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The hook tools install into ~/.cache/pre-commit; the key matches the
-      # one ci.yml uses, so the two jobs share one cache entry.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The hook tools install into ~/.cache/pre-commit; ci.yml builds them on
+      # main under this key.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          key: hook-tools-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
       # Security of the workflow files. Blocks. The version is the hook's rev
       # in .pre-commit-config.yaml, which Dependabot raises.
