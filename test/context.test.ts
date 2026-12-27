@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { resolve } from "node:path";
+import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { gather } from "../src/context/index.js";
 import { README_CAP, mask, toMarkdown } from "../src/context/markdown.js";
 
-const FIX = resolve(__dirname, "fixtures/skill-repo");
+// The two dot files of the fixture are written here, so the tree holds no dot folder or MCP file of its own.
+const FIX = mkdtempSync(join(tmpdir(), "skill-repo-"));
+cpSync(resolve(__dirname, "fixtures/skill-repo"), FIX, { recursive: true });
+mkdirSync(join(FIX, ".claude-plugin"));
+writeFileSync(join(FIX, ".claude-plugin", "plugin.json"), '{ "name": "tidy", "description": "Receipts to claims", "version": "1.2.0", "commands": ["commands/claim.md"], "agents": ["agents/reviewer.md"], "skills": ["./"], "mcpServers": { "receipts": { "command": "npx", "args": ["receipts-mcp"] } } }');
+writeFileSync(join(FIX, ".mcp.json"), '{ "mcpServers": { "receipts": { "command": "npx", "args": ["-y", "receipts-mcp"] }, "remote": { "url": "https://example.invalid/mcp" } } }');
 
 describe("context", () => {
   it("reads skills, plugin, mcp, commands, agents, workflows, license and readme", async () => {
@@ -48,8 +55,6 @@ describe("context", () => {
   });
 });
 
-import { mkdirSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
 import { plainRepo as repo } from "./repo.js";
 
 describe("context on odd repos", () => {
