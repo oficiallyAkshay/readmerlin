@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { maskDeep } from "../credentials.js";
 import { loadConfig } from "../check/config.js";
 import { remoteOf } from "./git.js";
 import { BADGED_HOSTS, badgeRow, detectHosts, installLines, isSelf, readAgentsFile, worksWithRow, readHooks, readLicense, readMarketplace, readMcp, readNamedDocs, readPackages, readPlugin, readReadme, readSkills, readWorkflows, rootFiles } from "./readers.js";
@@ -15,7 +16,7 @@ export async function gather(dir: string): Promise<RepoContext> {
   const packages = readPackages(root);
   const license = readLicense(root);
   const hosts = config.worksWith ?? detectHosts(root, plugin, skills);
-  return {
+  return maskDeep({
     root,
     packages,
     repo,
@@ -38,7 +39,7 @@ export async function gather(dir: string): Promise<RepoContext> {
     unbadgedHosts: hosts.filter((h) => !BADGED_HOSTS().includes(h)),
     self: isSelf(skills),
     compare: config.compare,
-  };
+  });
 }
 
 export type { RepoContext } from "./types.js";

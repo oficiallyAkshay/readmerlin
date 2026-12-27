@@ -3,7 +3,8 @@ import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gather } from "../src/context/index.js";
-import { README_CAP, mask, toMarkdown } from "../src/context/markdown.js";
+import { README_CAP, toMarkdown } from "../src/context/markdown.js";
+import { mask } from "../src/credentials.js";
 
 // The two dot files of the fixture are written here, so the tree holds no dot folder or MCP file of its own.
 const FIX = mkdtempSync(join(tmpdir(), "skill-repo-"));
@@ -189,5 +190,25 @@ describe("context mask", () => {
   });
   it("leaves a word that only holds a key prefix alone", () => {
     expect(mask("a risk-assessment-tool")).toBe("a risk-assessment-tool");
+  });
+});
+
+describe("context json output", () => {
+  it("prints a credential in the README and an MCP url masked", async () => {
+    const { runContext } = await import("../src/commands/context.js");
+    const key = "gh" + "p_" + "b2".repeat(10);
+    const dir = mkdtempSync(join(tmpdir(), "rm-json-"));
+    writeFileSync(join(dir, "README.md"), `# Tool\n\nUse ${key} here.\n`);
+    writeFileSync(join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { s: { url: `https://h.example/sse?${"tok" + "en"}=${key}` } } }));
+    let out = "";
+    const orig = process.stdout.write;
+    process.stdout.write = ((c: string) => ((out += c), true)) as typeof process.stdout.write;
+    try {
+      await runContext(dir, "json");
+    } finally {
+      process.stdout.write = orig;
+    }
+    expect(out).not.toContain(key);
+    expect(out).toContain("<hidden>");
   });
 });
