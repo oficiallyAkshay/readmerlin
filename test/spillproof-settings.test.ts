@@ -18,18 +18,12 @@ describe('current files stay clear of Spillproof finds', () => {
       i += 2 + d.readUInt16BE(i + 2);
     }
   });
-  it('gives each path allowance a reason and only waivable rules', () => {
-    const s = JSON.parse(read('.github/spillproof.json').toString());
-    expect(Object.keys(s)).toEqual(['pathAllow']);
-    for (const a of s.pathAllow) {
-      expect(a.reason).toBeTruthy();
-      expect(a.glob).not.toBe('**');
-      for (const r of a.rules) expect(['disallowed-dir', 'disallowed-file', 'binary-file']).toContain(r);
-    }
+  it('has no Spillproof settings file, so no per-repo exception', () => {
+    expect(existsSync(new URL('../.github/spillproof.json', import.meta.url))).toBe(false);
   });
-  it('pins the CI Spillproof step to the v0.3.0 commit', () => {
+  it('pins the CI Spillproof step to the v0.3.1 commit', () => {
     const ci = read('.github/workflows/ci.yml').toString();
-    expect(ci).toContain('spillproof@45c1587657a5159385b83ae00f3cd6a7935d15f9 # v0.3.0');
-    expect(ci).not.toContain('# v0.2.0');
+    expect(ci).toContain('spillproof@0d75456e6d075f2447c77567db00dee024f2349d # v0.3.1');
+    expect(ci).not.toContain('# v0.3.0');
   });
 });
