@@ -75,6 +75,8 @@ export interface ImageRef {
   width?: number;
   height?: number;
   badge: boolean;
+  /** True for a picture named only in a <source srcset>, which carries no alt of its own. */
+  source?: boolean;
 }
 
 export interface LinkRef {
@@ -129,17 +131,34 @@ function linkRanges(doc: Doc): Array<[number, number]> {
   return out;
 }
 
-function lineAt(doc: Doc, offset: number): number {
-  let line = 1;
-  for (let i = 0; i < offset && i < doc.text.length; i++) if (doc.text.charCodeAt(i) === 10) line++;
-  return line;
+/** Offsets where each line starts, so a line number is a binary search, not a scan of the page. */
+function lineStarts(text: string): number[] {
+  const out = [0];
+  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) out.push(i + 1);
+  return out;
+}
+
+function lineAt(starts: number[], offset: number): number {
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo + 1;
 }
 
 function heroEndLine(doc: Doc): number {
   return doc.sections.length ? doc.sections[0].startLine : Number.MAX_SAFE_INTEGER;
 }
 
+const imageCache = new WeakMap<Doc, ImageRef[]>();
+
+/** Every image on the page, read once per page: markdown, <img> and the files a <source srcset> names. */
 export function collectImages(doc: Doc): ImageRef[] {
+  const cached = imageCache.get(doc);
+  if (cached) return cached;
   const out: ImageRef[] = [];
   const heroEnd = heroEndLine(doc);
   const defs = definitions(doc);
@@ -162,23 +181,40 @@ export function collectImages(doc: Doc): ImageRef[] {
     out.push({ src, alt: node.alt ?? "", line, inHero: line < heroEnd, linked: wrapped(parent?.type), html: false, badge: isBadge(src) });
   });
   // HTML images. Link wrapping: an <a> tag that opens before the img and has not closed, or a markdown link around it.
-  const re = /<img\b[^>]*>/gi;
-  let m: RegExpExecArray | null;
   const text = maskedText(doc);
+  const starts = lineStarts(text);
   const ranges = linkRanges(doc);
+  // One pass over the text for the <a> opens and </a> closes, then each image asks the nearest of each.
+  const marks = [...text.matchAll(/<a[\s>]|<\/a>/gi)].map((x) => ({ at: x.index!, open: x[0][1] !== "/" }));
+  const re = /<(img|source)\b[^>]*>/gi;
+  let m: RegExpExecArray | null;
+  let mi = 0;
+  let lastOpen = -1;
+  let lastClose = -1;
   while ((m = re.exec(text))) {
     const at = m.index;
-    const line = lineAt(doc, at);
-    const before = text.slice(0, at);
+    const line = lineAt(starts, at);
     // Only a real <a> tag opens a link; <abbr>, <aside> or <audio> does not.
-    const lastOpen = [...before.matchAll(/<a[\s>]/gi)].at(-1)?.index ?? -1;
-    const lastClose = before.lastIndexOf("</a>");
-    const inLink = ranges.some(([s, e]) => at >= s && at < e);
+    for (; mi < marks.length && marks[mi].at < at; mi++) {
+      if (marks[mi].open) lastOpen = marks[mi].at;
+      else lastClose = marks[mi].at;
+    }
+    const linked = lastOpen > lastClose || ranges.some(([s, e]) => at >= s && at < e);
+    if (m[1].toLowerCase() === "source") {
+      const set = attr(m[0], "srcset") ?? "";
+      for (const cand of set.split(",")) {
+        const src = cand.trim().split(/\s+/)[0];
+        if (src) out.push({ src, alt: "", line, inHero: line < heroEnd, linked, html: true, badge: isBadge(src), source: true });
+      }
+      continue;
+    }
     const src = attr(m[0], "src") ?? "";
     const w = px(attr(m[0], "width"), 900);
-    out.push({ src, alt: attr(m[0], "alt") ?? "", line, inHero: line < heroEnd, linked: lastOpen > lastClose || inLink, html: true, width: w, height: px(attr(m[0], "height")), badge: isBadge(src) });
+    out.push({ src, alt: attr(m[0], "alt") ?? "", line, inHero: line < heroEnd, linked, html: true, width: w, height: px(attr(m[0], "height")), badge: isBadge(src) });
   }
-  return out.sort((a, b) => a.line - b.line);
+  out.sort((a, b) => a.line - b.line);
+  imageCache.set(doc, out);
+  return out;
 }
 
 /** Every link. Image-only links, such as wrapped badges, come only when all is true. */
@@ -200,13 +236,14 @@ export function collectLinks(doc: Doc, all = false): LinkRef[] {
     out.push({ href, line, inHero: line < heroEnd, text: toString(node), bold: parent?.type === "strong", html: false, imageOnly });
   });
   const re = /<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi;
+  const starts = lineStarts(text);
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     const inner = m[3];
     const strippedInner = stabilize(inner, /<[^>]+>/g, "");
     const imageOnly = /<img\b/i.test(inner) && !strippedInner.trim();
     if (imageOnly && !all) continue;
-    const line = lineAt(doc, m.index);
+    const line = lineAt(starts, m.index);
     const before = text.slice(Math.max(0, m.index - 12), m.index);
     out.push({ href: decodeEntities(m[1] ?? m[2]), line, inHero: line < heroEnd, text: strippedInner.trim(), bold: /<b>\s*$|<strong>\s*$/i.test(before), html: true, imageOnly });
   }

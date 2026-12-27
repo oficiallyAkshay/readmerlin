@@ -18,7 +18,7 @@ const imagesExist: Rule = {
   run: ({ doc }) => {
     const out = [];
     for (const i of collectImages(doc)) {
-      if (!i.badge && !i.alt.trim()) out.push({ message: "Image without alt text.", line: i.line, repair: "Say in one sentence what the picture shows." });
+      if (!i.badge && !i.source && !i.alt.trim()) out.push({ message: "Image without alt text.", line: i.line, repair: "Say in one sentence what the picture shows." });
       if (i.badge || isRemote(i.src)) continue;
       if (!existsSync(localPath(doc, i.src))) out.push({ message: `Image not found: ${i.src}`, line: i.line, repair: "Commit the file or fix the path." });
     }
