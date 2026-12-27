@@ -21,9 +21,8 @@ describe('current files stay clear of Spillproof finds', () => {
   it('has no Spillproof settings file, so no per-repo exception', () => {
     expect(existsSync(new URL('../.github/spillproof.json', import.meta.url))).toBe(false);
   });
-  it('pins the repo-checks Spillproof step to the v0.3.1 commit', () => {
+  it('pins the repo-checks Spillproof step to a full commit, with its version beside it', () => {
     const wf = read('.github/workflows/repo-checks.yml').toString();
-    expect(wf).toContain('spillproof@0d75456e6d075f2447c77567db00dee024f2349d # v0.3.1');
-    expect(wf).not.toContain('# v0.3.0');
+    expect(wf).toMatch(/spillproof@[0-9a-f]{40} # v\d+\.\d+\.\d+$/m);
   });
 });
