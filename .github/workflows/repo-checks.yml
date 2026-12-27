@@ -140,3 +140,26 @@ jobs:
       - name: knip
         if: ${{ !cancelled() }}
         run: npx --no-install knip
+
+      # Instruction files for agents (AGENTS.md, skills): format, size and
+      # what they name. Warns only: the findings go to the run summary. The
+      # package installs its program in an install script, so rebuild it in
+      # case an install ran with --ignore-scripts. Dependabot raises the pin.
+      - name: agnix
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          npm rebuild @avifen/agnix
+          code=0
+          npx --no-install agnix . > agnix-report.txt 2>&1 || code=$?
+          {
+            echo "### agnix"
+            echo
+            echo '```'
+            cat agnix-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${code}" -ne 0 ]; then
+            echo "::warning::agnix reported findings or failed (exit ${code}); see the run summary"
+          fi
+          exit 0
