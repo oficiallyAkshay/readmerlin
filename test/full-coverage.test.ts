@@ -52,7 +52,7 @@ describe("format: two findings, neither carrying a line number", () => {
 });
 
 describe("links/external: a protocol-relative href", () => {
-  const CACHE_FILE = join(tmpdir(), "readmerlin", "links.json");
+  const CACHE_FILE = join(process.env.XDG_CACHE_HOME!, "readmerlin", "links.json");
   it("is probed and reported as https, the same as a normal external link", async () => {
     rmSync(CACHE_FILE, { force: true });
     const stub = vi.fn(async () => new Response(null, { status: 404 }));
@@ -139,7 +139,7 @@ describe("runCheck: an update notice the network says is newer", () => {
     });
     const cwd = process.cwd();
     process.chdir(dir);
-    const noticeCache = join(tmpdir(), "readmerlin", "latest.json");
+    const noticeCache = join(process.env.XDG_CACHE_HOME!, "readmerlin", "latest.json");
     rmSync(noticeCache, { force: true });
     const fetchStub = vi.fn(async () => new Response(JSON.stringify({ version: "99.9.9" })));
     vi.stubGlobal("fetch", fetchStub);

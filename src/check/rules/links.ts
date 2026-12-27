@@ -1,6 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { cacheFile } from "../../cache.js";
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
 import { collectImages, collectLinks, localPath, maskedText, safeDecode, slug } from "../util.js";
@@ -76,25 +75,32 @@ const noWorkflowFiles: Rule = {
 };
 
 interface CacheEntry { ok: boolean; at: number }
-const CACHE_FILE = join(tmpdir(), "readmerlin", "links.json");
 const DAY = 24 * 3600 * 1000;
 
-function loadCache(): Record<string, CacheEntry> {
+/** The saved answers, keeping only entries of the right shape: the file is read from disk and is never trusted. */
+function loadCache(file: string | undefined): Record<string, CacheEntry> {
+  const out: Record<string, CacheEntry> = {};
   try {
-    return JSON.parse(readFileSync(CACHE_FILE, "utf8"));
+    const raw: unknown = JSON.parse(readFileSync(file ?? "", "utf8"));
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return out;
+    for (const [k, v] of Object.entries(raw)) {
+      const e = v as Partial<CacheEntry> | null;
+      if (e && typeof e.ok === "boolean" && typeof e.at === "number") out[k] = { ok: e.ok, at: e.at };
+    }
   } catch {
-    return {};
+    /* no cache yet, or an unreadable one */
   }
+  return out;
 }
 
-function saveCache(c: Record<string, CacheEntry>): void {
+function saveCache(file: string | undefined, c: Record<string, CacheEntry>): void {
+  if (!file) return;
   try {
     const week = 7 * DAY;
     for (const [k, v] of Object.entries(c)) if (Date.now() - v.at > week) delete c[k];
-    mkdirSync(join(tmpdir(), "readmerlin"), { recursive: true });
-    const tmp = `${CACHE_FILE}.${process.pid}.tmp`;
+    const tmp = `${file}.${process.pid}.tmp`;
     writeFileSync(tmp, JSON.stringify(c));
-    renameSync(tmp, CACHE_FILE);
+    renameSync(tmp, file);
   } catch {
     /* cache is best effort */
   }
@@ -157,7 +163,8 @@ const externalLinks: Rule = {
     if (!links) return [];
     const refs = collectLinks(doc, true).filter((l) => isExternal(l.href));
     if (refs.length === 0) return [];
-    const cache = loadCache();
+    const file = cacheFile("links.json");
+    const cache = loadCache(file);
     const fresh = (u: string) => cache[u] && Date.now() - cache[u].at < DAY && cache[u].ok;
     const urls = [...new Set(refs.map((r) => (r.href.startsWith("//") ? "https:" + r.href : r.href)).filter((u) => !fresh(u)))];
     const statuses = await mapLimit(urls, 12, async (u) => [u, await probe(fetch, u)] as const);
@@ -172,7 +179,7 @@ const externalLinks: Rule = {
       // A refusal did not verify the link, so it is never cached as ok.
       cache[u] = { ok, at: Date.now() };
     }
-    saveCache(cache);
+    saveCache(file, cache);
     return refs
       .map((r) => ({ r, u: r.href.startsWith("//") ? "https:" + r.href : r.href }))
       .filter(({ u }) => failed.has(u) || refused.has(u))

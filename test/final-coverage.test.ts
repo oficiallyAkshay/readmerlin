@@ -52,10 +52,10 @@ describe("badges/count-source: large and small numbers, and a non-numeric source
 });
 
 describe("links/external: a stale cache entry is pruned, and a genuine 404 is reported", () => {
-  const CACHE_FILE = join(tmpdir(), "readmerlin", "links.json");
+  const CACHE_FILE = join(process.env.XDG_CACHE_HOME!, "readmerlin", "links.json");
   it("prunes an entry older than a week from the cache file it writes", async () => {
     rmSync(CACHE_FILE, { force: true });
-    mkdirSync(join(tmpdir(), "readmerlin"), { recursive: true });
+    mkdirSync(join(process.env.XDG_CACHE_HOME!, "readmerlin"), { recursive: true, mode: 0o700 });
     writeFileSync(CACHE_FILE, JSON.stringify({ "https://readmerlin-test.example/ancient-c3": { ok: true, at: Date.now() - 8 * 24 * 3600 * 1000 } }));
     const stub = vi.fn(async () => new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", stub);

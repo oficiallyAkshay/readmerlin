@@ -10,6 +10,7 @@ export default defineConfig({
   },
   test: {
     include: ["test/**/*.test.ts"],
+    setupFiles: ["test/cache-env.ts"],
     // Many tests start node processes; beside 20 busy processes a dozen of them outlast the 5000 ms
     // default. 60000 ms holds under that load and still stops a real hang.
     testTimeout: 60000,

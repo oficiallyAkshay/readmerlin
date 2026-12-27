@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { rmSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clearSvgCache } from "../src/check/rules/badges.js";
 import { probe } from "../src/check/rules/links.js";
+import { cacheDir, cacheFile } from "../src/cache.js";
 import { HERO, QUICK, findingsFor, gitRepo, idsOf, repo, run } from "./repo.js";
 
 // Each test starts with no fetched logo svg and no link answers left by another test.
 beforeEach(() => {
   clearSvgCache();
-  rmSync(join(tmpdir(), "readmerlin", "links.json"), { force: true });
+  rmSync(join(process.env.XDG_CACHE_HOME!, "readmerlin", "links.json"), { force: true });
 });
 
 describe("badges/linked and badges/logo-present", () => {
@@ -139,7 +140,7 @@ describe("probe", () => {
 });
 
 describe("links/external", () => {
-  const CACHE_FILE = join(tmpdir(), "readmerlin", "links.json");
+  const CACHE_FILE = join(process.env.XDG_CACHE_HOME!, "readmerlin", "links.json");
   const clearCache = () => rmSync(CACHE_FILE, { force: true });
 
   it("flags a link that answers with an error status, and one that never answers", async () => {
@@ -229,5 +230,50 @@ describe("links/external", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("the shared cache folder", () => {
+  const dir = () => join(process.env.XDG_CACHE_HOME!, "readmerlin");
+
+  it("keeps a link check running when the link cache holds null, a list or malformed entries", async () => {
+    for (const body of ["null", "[]", '{"https://readmerlin-test.example/x-e1":null,"https://readmerlin-test.example/y-e1":{"ok":"yes"}}']) {
+      mkdirSync(dir(), { recursive: true, mode: 0o700 });
+      writeFileSync(join(dir(), "links.json"), body);
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
+      try {
+        const d = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- [a](https://readmerlin-test.example/x-e1) [b](https://readmerlin-test.example/y-e1)\n");
+        const r = await run(d, { links: true });
+        expect(r.findings.filter((f) => f.id === "links/external")).toEqual([]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  });
+
+  it("creates the folder with mode 700 under the user's own cache path", () => {
+    rmSync(dir(), { recursive: true, force: true });
+    expect(cacheDir()).toBe(dir());
+    expect(statSync(dir()).mode & 0o777).toBe(0o700);
+  });
+
+  it("refuses a folder owned by another user, one open to others, and a symlink", () => {
+    mkdirSync(dir(), { recursive: true, mode: 0o700 });
+    chmodSync(dir(), 0o700);
+    expect(cacheDir(statSync(dir()).uid + 1)).toBeUndefined();
+    expect(cacheFile("links.json", statSync(dir()).uid + 1)).toBeUndefined();
+    chmodSync(dir(), 0o755);
+    expect(cacheDir()).toBeUndefined();
+    rmSync(dir(), { recursive: true, force: true });
+    symlinkSync(mkdtempSync(join(tmpdir(), "rm-target-")), dir());
+    expect(cacheDir()).toBeUndefined();
+    rmSync(dir(), { force: true });
+  });
+
+  it("refuses a cache path that cannot be made", () => {
+    rmSync(dir(), { recursive: true, force: true });
+    writeFileSync(dir(), "a file where the folder belongs");
+    expect(cacheDir()).toBeUndefined();
+    rmSync(dir(), { force: true });
   });
 });
