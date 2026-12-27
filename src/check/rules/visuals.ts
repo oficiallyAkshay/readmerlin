@@ -55,7 +55,7 @@ const imageHeight: Rule = {
   run: ({ doc, config }) => {
     const out = [];
     for (const i of collectImages(doc)) {
-      if (i.badge || isRemote(i.src)) continue;
+      if (i.badge || i.phoneOnly || isRemote(i.src)) continue;
       const p = localOf(doc, i.src);
       if (!existsSync(p)) continue;
       let w: number | undefined;

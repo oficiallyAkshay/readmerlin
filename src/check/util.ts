@@ -77,6 +77,8 @@ export interface ImageRef {
   badge: boolean;
   /** True for a picture named only in a <source srcset>, which carries no alt of its own. */
   source?: boolean;
+  /** True for a <source> whose media query limits it to a phone-width screen. */
+  phoneOnly?: boolean;
 }
 
 export interface LinkRef {
@@ -202,9 +204,11 @@ export function collectImages(doc: Doc): ImageRef[] {
     const linked = lastOpen > lastClose || ranges.some(([s, e]) => at >= s && at < e);
     if (m[1].toLowerCase() === "source") {
       const set = attr(m[0], "srcset") ?? "";
+      const cap = /max-width\s*:\s*(\d+)px/i.exec(attr(m[0], "media") ?? "");
+      const phoneOnly = !!cap && Number(cap[1]) <= 600;
       for (const cand of set.split(",")) {
         const src = cand.trim().split(/\s+/)[0];
-        if (src) out.push({ src, alt: "", line, inHero: line < heroEnd, linked, html: true, badge: isBadge(src), source: true });
+        if (src) out.push({ src, alt: "", line, inHero: line < heroEnd, linked, html: true, badge: isBadge(src), source: true, phoneOnly });
       }
       continue;
     }
