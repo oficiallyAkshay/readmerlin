@@ -19,15 +19,15 @@ describe('repo-checks workflow', () => {
     expect(text('.github/workflows/repo-checks.yml')).not.toMatch(/secrets\./);
   });
   it('names one step for each tool', () => {
-    const names = ['zizmor', 'actionlint', 'spillproof', 'osv-scanner', 'lychee', 'lychee-outside', 'jscpd', 'knip'];
+    const names = ['zizmor', 'actionlint', 'spillproof', 'osv-scanner', 'lychee', 'lychee-outside', 'jscpd', 'knip', 'agnix'];
     for (const n of names) expect(named(n), n).toBeDefined();
   });
   it('runs every tool step even after an earlier failure', () => {
     for (const s of steps.filter((s) => s.name)) expect(s.if).toBe('${{ !cancelled() }}');
   });
-  it('only warns on lychee-outside and jscpd', () => {
+  it('only warns on lychee-outside, jscpd and agnix', () => {
     const soft = steps.filter((s) => s['continue-on-error']).map((s) => s.name);
-    expect(soft.sort()).toEqual(['jscpd', 'lychee-outside']);
+    expect(soft.sort()).toEqual(['agnix', 'jscpd', 'lychee-outside']);
   });
   it('checks own-file links offline, and fails on a crash of osv-scanner', () => {
     expect(named('lychee').with.args).toContain('--offline');
@@ -49,7 +49,17 @@ describe('repo-checks workflow', () => {
   it('drops the dependency-review workflow', () => {
     expect(existsSync(url('.github/workflows/dependency-review.yml'))).toBe(false);
   });
-  it('pins knip and jscpd exactly', () => {
+  it('lists agnix findings in the run summary and never fails the job', () => {
+    expect(named('agnix').run).toContain('GITHUB_STEP_SUMMARY');
+    expect(named('agnix').run).toContain('npm rebuild @avifen/agnix');
+    expect(named('agnix').run).toMatch(/exit 0\s*$/);
+  });
+  it('runs CodeQL on the code only, not on the workflow files', () => {
+    const q = parse(text('.github/workflows/codeql.yml'));
+    expect(q.jobs.analyze.strategy.matrix.language).toEqual(['javascript-typescript']);
+  });
+  it('pins knip, jscpd and agnix exactly', () => {
+    expect(JSON.parse(text('package.json')).devDependencies['@avifen/agnix']).toMatch(/^\d/);
     const p = JSON.parse(text('package.json')).devDependencies;
     expect(p.knip).toMatch(/^\d/);
     expect(p.jscpd).toMatch(/^\d/);

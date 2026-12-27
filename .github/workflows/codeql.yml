@@ -1,6 +1,6 @@
 # CodeQL scans the TypeScript and JavaScript sources — src/, skills/ and
-# scripts/ — and the repository's own GitHub Actions workflows for known
-# vulnerability patterns. Results land in the Security tab rather than
+# scripts/ — for known vulnerability patterns. The workflow files are
+# checked by zizmor in repo-checks. Results land in the Security tab rather than
 # blocking a merge, so a finding is triaged, not a gate.
 name: codeql
 
@@ -32,11 +32,10 @@ jobs:
     permissions:
       security-events: write
       contents: read
-      actions: read
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript, actions]
+        language: [javascript-typescript]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
