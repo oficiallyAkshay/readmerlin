@@ -104,13 +104,13 @@ describe("package mode, root folders", () => {
     expect(msg).not.toMatch(/\.changeset/);
     expect(msg).toMatch(/workflows/);
   });
-  it("never flags the pipeline files open-sourcerer adds, but still flags a stray file", async () => {
-    const pipeline = { ".changeset/config.json": "{}", ".open-sourcerer/run.sh": "echo", "enrich.json": "[]" };
+  it("never flags the pipeline files a release tool adds, but still flags a stray file", async () => {
+    const pipeline = { ".changeset/config.json": "{}", "enrich.json": "[]" };
     expect(await root(pkg(fence("wandr"), { files: pipeline }))).toEqual([]);
     const found = await root(pkg(fence("wandr"), { files: { ...pipeline, "stray.txt": "x" } }));
     expect(found.length).toBe(1);
     expect(found[0].message).toMatch(/stray\.txt/);
-    expect(found[0].message).not.toMatch(/changeset|open-sourcerer|enrich/);
+    expect(found[0].message).not.toMatch(/changeset|enrich/);
   });
   it("does not flag the changeset, workflow and tools folders with it", async () => {
     expect(await root(pkg(fence("wandr"), { packageMode: true, files: folders }))).toEqual([]);
