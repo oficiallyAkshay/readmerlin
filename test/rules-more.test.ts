@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clearSvgCache } from "../src/check/rules/badges.js";
@@ -257,17 +257,50 @@ describe("the shared cache folder", () => {
     expect(statSync(dir()).mode & 0o777).toBe(0o700);
   });
 
-  it("refuses a folder owned by another user, one open to others, and a symlink", () => {
+  it("refuses a folder owned by another user and a symlink", () => {
     mkdirSync(dir(), { recursive: true, mode: 0o700 });
     chmodSync(dir(), 0o700);
     expect(cacheDir(statSync(dir()).uid + 1)).toBeUndefined();
     expect(cacheFile("links.json", statSync(dir()).uid + 1)).toBeUndefined();
-    chmodSync(dir(), 0o755);
-    expect(cacheDir()).toBeUndefined();
     rmSync(dir(), { recursive: true, force: true });
     symlinkSync(mkdtempSync(join(tmpdir(), "rm-target-")), dir());
     expect(cacheDir()).toBeUndefined();
     rmSync(dir(), { force: true });
+  });
+
+  it("tightens an own folder that already exists with a loose mode, and uses it", () => {
+    mkdirSync(dir(), { recursive: true, mode: 0o700 });
+    chmodSync(dir(), 0o755);
+    expect(cacheDir()).toBe(dir());
+    expect(statSync(dir()).mode & 0o777).toBe(0o700);
+  });
+
+  it("skips the owner and mode test when there is no uid, as on Windows", () => {
+    mkdirSync(dir(), { recursive: true, mode: 0o700 });
+    const getuid = process.getuid;
+    (process as { getuid?: unknown }).getuid = undefined;
+    try {
+      expect(cacheDir()).toBe(dir());
+    } finally {
+      process.getuid = getuid;
+    }
+  });
+
+  it("ignores a relative XDG_CACHE_HOME and falls back to the home cache", () => {
+    const saved = { xdg: process.env.XDG_CACHE_HOME, home: process.env.HOME };
+    const cwd = process.cwd();
+    const work = mkdtempSync(join(tmpdir(), "rm-rel-"));
+    process.env.XDG_CACHE_HOME = "relcache";
+    process.env.HOME = mkdtempSync(join(tmpdir(), "rm-home-"));
+    process.chdir(work);
+    try {
+      expect(cacheDir()).toBe(join(process.env.HOME, ".cache", "readmerlin"));
+      expect(existsSync(join(work, "relcache"))).toBe(false);
+    } finally {
+      process.chdir(cwd);
+      process.env.XDG_CACHE_HOME = saved.xdg;
+      process.env.HOME = saved.home;
+    }
   });
 
   it("refuses a cache path that cannot be made", () => {
