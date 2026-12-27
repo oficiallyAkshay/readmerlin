@@ -277,3 +277,28 @@ describe("the shared cache folder", () => {
     rmSync(dir(), { force: true });
   });
 });
+
+describe("a refused cache folder", () => {
+  it("costs only the lookups: the link check and the update notice still run, and the cache falls back to the home folder", async () => {
+    const { updateNotice } = await import("../src/commands/update-notice.js");
+    const saved = { xdg: process.env.XDG_CACHE_HOME, home: process.env.HOME };
+    const xdg = process.env.XDG_CACHE_HOME!;
+    rmSync(join(xdg, "readmerlin"), { recursive: true, force: true });
+    writeFileSync(join(xdg, "readmerlin"), "a file where the folder belongs");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
+    try {
+      const d = repo(HERO + "\n" + QUICK + "\n## Notes\n\n- [a](https://readmerlin-test.example/refused-1)\n");
+      const r = await run(d, { links: true });
+      expect(r.findings.filter((f) => f.id === "links/external")).toEqual([]);
+      expect(await updateNotice("9.9.9", async () => new Response(JSON.stringify({ version: "0.0.1" })))).toBeUndefined();
+      delete process.env.XDG_CACHE_HOME;
+      process.env.HOME = mkdtempSync(join(tmpdir(), "rm-home-"));
+      expect(cacheDir()).toBe(join(process.env.HOME, ".cache", "readmerlin"));
+    } finally {
+      vi.unstubAllGlobals();
+      process.env.XDG_CACHE_HOME = saved.xdg;
+      process.env.HOME = saved.home;
+      rmSync(join(xdg, "readmerlin"), { force: true });
+    }
+  });
+});
