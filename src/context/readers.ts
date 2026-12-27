@@ -2,7 +2,11 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { stabilize } from "../text.js";
-import { isBadge } from "../check/util.js";
+import { visit } from "unist-util-visit";
+import { toString } from "mdast-util-to-string";
+import type { Heading } from "mdast";
+import { parseDoc } from "../check/doc.js";
+import { collectImages, isBadge } from "../check/util.js";
 import { firstParagraph, headingsOf, splitFrontmatter } from "./frontmatter.js";
 import type { BadgeSpec, McpFileInfo, NamedDoc, PackageInfo, PluginInfo, ReadmeInfo, SkillInfo, WorkflowInfo } from "./types.js";
 
@@ -206,17 +210,24 @@ export function readReadme(root: string): ReadmeInfo {
   if (!file) return { exists: false, headings: [], badges: 0, images: [], words: 0 };
   const text = readText(root, file);
   const { body } = splitFrontmatter(text);
+  // The parser check runs on, so context and check count the same images and headings.
+  const doc = parseDoc(join(root, file), root);
+  const headings: string[] = [];
+  visit(doc.tree, "heading", (h) => {
+    headings.push(toString(h).trim());
+  });
   const h1Body = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1];
-  const title = (h1Body !== undefined ? stabilize(h1Body, /<[^>]+>/g, "").trim() : undefined) ?? /^#\s+(.+)$/m.exec(body)?.[1]?.trim();
+  const h1 = doc.tree.children.find((n): n is Heading => n.type === "heading" && n.depth === 1);
+  const title = (h1Body !== undefined ? stabilize(h1Body, /<[^>]+>/g, "").trim() : undefined) ?? (h1 ? toString(h1).trim() : undefined);
   const tagline = /<b>([^<]+)<\/b>/i.exec(body)?.[1]?.trim() ?? /^\*\*([^*]+)\*\*$/m.exec(body)?.[1]?.trim();
-  const images = [...body.matchAll(/(?:<img[^>]+src="([^"]+)"|!\[[^\]]*\]\(([^)\s]+))/g)].map((m) => m[1] ?? m[2]);
+  const images = collectImages(doc).map((i) => i.src);
   // The same badge-host allowlist the check runs on: shields.io and its mirrors, plus a handful of
   // hosts with no shields mirror at all (OpenSSF Best Practices, Scorecard, codecov.io), so a badge
   // from any of those is counted here and left out of the plain image list the same way.
   const badges = images.filter((s) => isBadge(s)).length;
   const prose = body.replace(/<[^>]+>/g, " ").replace(/```[\s\S]*?```/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
   const words = prose.split(/\s+/).filter((w) => /\w/.test(w)).length;
-  return { exists: true, title, tagline, headings: headingsOf(body), badges, images: images.filter((s) => !isBadge(s)), words, text: body.trim() };
+  return { exists: true, title, tagline, headings, badges, images: images.filter((s) => !isBadge(s)), words, text: body.trim() };
 }
 
 const HOST_HINTS: Array<[RegExp, string]> = [
