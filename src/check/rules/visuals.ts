@@ -9,7 +9,7 @@ import type { Doc, Rule } from "../types.js";
 const isRemote = (s: string) => /^(https?:)?\/\//i.test(s) || /^data:/i.test(s);
 const localPath = (doc: Doc, src: string): string => repoPath(doc.repoRoot, src, doc.dir) ?? "\0outside";
 
-export const imagesExist: Rule = {
+const imagesExist: Rule = {
   id: "visuals/images-exist",
   level: "fail",
   pages: true,
@@ -25,7 +25,7 @@ export const imagesExist: Rule = {
   },
 };
 
-export const svgLocal: Rule = {
+const svgLocal: Rule = {
   id: "visuals/svg-local",
   level: "fail",
   pages: true,
@@ -36,7 +36,7 @@ export const svgLocal: Rule = {
       .map((i) => ({ message: "Remote SVG.", line: i.line, repair: "Commit the SVG beside its source and reference it by relative path." })),
 };
 
-export const rasterWarning: Rule = {
+const rasterWarning: Rule = {
   id: "visuals/raster",
   level: "warn",
   description: "A raster image shows real output at real proportions",
@@ -47,7 +47,7 @@ export const rasterWarning: Rule = {
       .map((i) => ({ message: "Raster image.", line: i.line, repair: "Fine if it is real output at real proportions. Otherwise draw it as an SVG." })),
 };
 
-export const imageHeight: Rule = {
+const imageHeight: Rule = {
   id: "visuals/height",
   level: "warn",
   description: "Every image shows within the height limit",
@@ -75,7 +75,7 @@ export const imageHeight: Rule = {
   },
 };
 
-export const specBeside: Rule = {
+const specBeside: Rule = {
   id: "visuals/spec-beside",
   level: "fail",
   pages: true,
@@ -117,7 +117,7 @@ function specLabels(spec: unknown): string[] {
   return out;
 }
 
-export const specAgrees: Rule = {
+const specAgrees: Rule = {
   id: "visuals/spec-agrees",
   level: "fail",
   description: "A hero that has a spec shows every label it names",
@@ -147,9 +147,9 @@ export const specAgrees: Rule = {
 };
 
 /** How far the captured site commit may fall behind the repository's newest commit before the hero counts as stale. */
-export const HERO_STALE_DAYS = 30;
+const HERO_STALE_DAYS = 30;
 
-export const heroCurrent: Rule = {
+const heroCurrent: Rule = {
   id: "visuals/hero-current",
   level: "fail",
   description: "A screenshot hero is on disk and its capture is at most 30 days behind the site",
@@ -252,21 +252,21 @@ function localSvgs(doc: Doc): Array<{ src: string; line: number; text: string }>
   return out;
 }
 
-export const svgEscaped: Rule = {
+const svgEscaped: Rule = {
   id: "visuals/svg-escaped",
   level: "fail",
   description: "SVG text is XML escaped",
   run: ({ doc }) => localSvgs(doc).filter((s) => parseSvg(s.text).badAmp).map((s) => ({ message: `Unescaped ampersand in ${s.src}.`, line: s.line, repair: "Write &amp; inside SVG text." })),
 };
 
-export const svgFontStack: Rule = {
+const svgFontStack: Rule = {
   id: "visuals/svg-font-stack",
   level: "fail",
   description: "SVG text declares a font stack",
   run: ({ doc }) => localSvgs(doc).filter((s) => { const p = parseSvg(s.text); return p.hasText && !p.fontStack; }).map((s) => ({ message: `No font-family in ${s.src}.`, line: s.line, repair: "Declare a system font stack in a style rule so every host renders the same." })),
 };
 
-export const svgClipping: Rule = {
+const svgClipping: Rule = {
   id: "visuals/svg-clipping",
   level: "fail",
   description: "Every SVG shape sits inside its viewBox",
@@ -283,7 +283,7 @@ export const svgClipping: Rule = {
   },
 };
 
-export const svgTextOverflow: Rule = {
+const svgTextOverflow: Rule = {
   id: "visuals/svg-text-overflow",
   level: "warn",
   description: "SVG labels fit inside the viewBox",
@@ -308,7 +308,7 @@ export const svgTextOverflow: Rule = {
   },
 };
 
-export const distinctIcons: Rule = {
+const distinctIcons: Rule = {
   id: "visuals/distinct-icons",
   level: "warn",
   description: "Every item in an SVG has its own icon",

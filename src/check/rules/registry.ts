@@ -16,7 +16,7 @@ async function published(fetchFn: typeof fetch, registry: Registry, name: string
   }
 }
 
-export const registryBadges: Rule = {
+const registryBadges: Rule = {
   id: "badges/registry-present",
   level: "warn",
   description: "A published package carries its registry version and downloads badges; a repo with no package carries its clone count; each host in worksWith has its badge",

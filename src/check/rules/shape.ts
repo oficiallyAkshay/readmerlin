@@ -17,7 +17,7 @@ const SECURITY_TITLE = /^security\b/i;
 // A section addressed to an agent ("For agents", "Agent instructions"), never one that is merely about agents ("Supported agents") or a host ("For Claude Desktop").
 const AGENT_TITLE = /^(?:#+\s*)?(?:(?:(?:notes?|instructions?|guidance|guide|context|reference)\s+)?for\s+(?:ai\s+|coding\s+)?(?:agents?|llms?|the model|claude(?=\s*$)|assistants?)\b|(?:ai\s+)?(?:agents?|llms?)\s+(?:instructions?|notes?|guide|reference|block)\b|agents\.md\s*$)/i;
 
-export const heroExists: Rule = {
+const heroExists: Rule = {
   id: "hero/exists",
   level: "fail",
   description: "Everything before the first section holds a title, one bold tagline and the picture; a plain one-liner joins them unless Features opens with one",
@@ -51,7 +51,7 @@ export const heroExists: Rule = {
   },
 };
 
-export const badgesInHero: Rule = {
+const badgesInHero: Rule = {
   id: "shape/badges-in-hero",
   level: "fail",
   description: "Badges live in the hero or in a Badges section",
@@ -63,14 +63,14 @@ export const badgesInHero: Rule = {
   },
 };
 
-export const heroVisual: Rule = {
+const heroVisual: Rule = {
   id: "shape/hero-visual",
   level: "fail",
   description: "The hero holds a visual",
   run: ({ doc }) => (collectImages(doc).some((i) => i.inHero && !i.badge) ? [] : [{ message: "No visual in the hero.", line: 1, repair: "Add the hero graphic under the tagline, above the badge rows." }]),
 };
 
-export const heroOneVisual: Rule = {
+const heroOneVisual: Rule = {
   id: "shape/hero-one-visual",
   level: "warn",
   description: "The hero holds one visual",
@@ -81,7 +81,7 @@ export const heroOneVisual: Rule = {
   },
 };
 
-export const ctaLink: Rule = {
+const ctaLink: Rule = {
   id: "shape/cta-link",
   level: "warn",
   description: "The hero holds at most one bold link, to the real artifact",
@@ -96,7 +96,7 @@ function topSections(doc: { sections: Section[] }): Section[] {
   return doc.sections.filter((s) => s.depth === 2);
 }
 
-export const sectionCount: Rule = {
+const sectionCount: Rule = {
   id: "shape/section-count",
   level: "warn",
   description: "The section count stays within the limit",
@@ -106,7 +106,7 @@ export const sectionCount: Rule = {
   },
 };
 
-export const sectionLength: Rule = {
+const sectionLength: Rule = {
   id: "shape/section-length",
   level: "warn",
   description: "Every section stays within the line limit",
@@ -117,7 +117,7 @@ export const sectionLength: Rule = {
       .map(({ s, end }) => ({ message: `Section "${s.title}" is ${end - s.startLine} lines, limit ${config.maxSectionLines}.`, line: s.startLine, repair: "Cut prose or move detail to a reference page." })),
 };
 
-export const enableStep: Rule = {
+const enableStep: Rule = {
   id: "shape/enable-step",
   level: "fail",
   description: "The install step sits in the hero, the first four sections, or CONTRIBUTING",
@@ -158,7 +158,7 @@ export const enableStep: Rule = {
   },
 };
 
-export const noProseOnly: Rule = {
+const noProseOnly: Rule = {
   id: "shape/structured-sections",
   level: "warn",
   description: "A long section holds a list, a table or a picture",
@@ -168,7 +168,7 @@ export const noProseOnly: Rule = {
       .map((s) => ({ message: `Section "${s.title}" is paragraphs only.`, line: s.startLine, repair: "Turn it into a list, a table, a fence or a picture, or cut it." })),
 };
 
-export const killList: Rule = {
+const killList: Rule = {
   id: "shape/earned-headings",
   level: "fail",
   description: "Every heading earns its place; the kill list names the ones that never do",
@@ -187,7 +187,7 @@ function nonBlankLines(text: string): number {
   return text.split(/\r?\n/).filter((l) => l.trim()).length;
 }
 
-export const agentSection: Rule = {
+const agentSection: Rule = {
   id: "shape/agents-in-contributing",
   level: "fail",
   description: "The agent block lives in AGENTS.md at the repo root, under forty lines; CONTRIBUTING no longer carries it",
@@ -219,7 +219,7 @@ export const agentSection: Rule = {
   },
 };
 
-export const sectionOrder: Rule = {
+const sectionOrder: Rule = {
   id: "shape/section-order",
   level: "warn",
   description: "Sections come from the configured set, in its order",
@@ -238,7 +238,7 @@ export const sectionOrder: Rule = {
   },
 };
 
-export const noCodeBeforeFeatures: Rule = {
+const noCodeBeforeFeatures: Rule = {
   id: "shape/prose-before-features",
   level: "fail",
   description: "Everything above Features is words, the hero graphic and badges",
@@ -312,7 +312,7 @@ function packageRefusal(line: string, id: { name: string; bins: string[] } | und
   return undefined;
 }
 
-export const noShellSnippets: Rule = {
+const noShellSnippets: Rule = {
   id: "shape/install-in-words",
   level: "fail",
   description: "Install and usage are said in plain sentences; commands live in CONTRIBUTING",
@@ -361,7 +361,7 @@ function topItems(s: Section) {
 // A centred feature block: an emoji, a bold heading of two to four words, one line, each a value the reader gets.
 const CENTER_BLOCK_RE = /^<p\s+align=["']center["']>\s*(.+?)<br\s*\/?>\s*<b>([^<]+)<\/b>\s*<br\s*\/?>\s*(.+?)\s*<\/p>$/i;
 
-export const featureBullets: Rule = {
+const featureBullets: Rule = {
   id: "shape/feature-bullets",
   level: "warn",
   description: "Features is a bullet list or centred blocks; each leads with an emoji and states a value",
@@ -407,7 +407,7 @@ export const featureBullets: Rule = {
   },
 };
 
-export const securityChecklist: Rule = {
+const securityChecklist: Rule = {
   id: "shape/security-checklist",
   level: "warn",
   description: "Security opens with the credential, holds a checklist of what never happens, and may close with defaults and their bypass",
@@ -433,7 +433,7 @@ export const securityChecklist: Rule = {
   },
 };
 
-export const badgesTable: Rule = {
+const badgesTable: Rule = {
   id: "shape/badges-table",
   level: "warn",
   description: "A Badges section is one full-width HTML table of live badges",

@@ -62,7 +62,7 @@ export function maskedText(doc: Doc): string {
 // no shields logo parameter exists for it, and never counts as a second hero visual.
 const BADGE_HOST_ALLOWLIST = /bestpractices\.dev\/projects\/\d+\/badge(?:[/?#]|$)|scorecard\.dev\/projects\/[^"'\s)]*\/badge(?:[/?#]|$)|codecov\.io\/[^"'\s)]*\/(?:graph\/)?badge/i;
 
-export const BADGE_RE = /img\.shields\.io|shields\.io|badgen\.net|https?:\/\/[^"'\s)]*\/badge\/|badge\.svg|img\.badgesize|deepwiki\.com\/badge|trendshift\.io\/api\/badge|api\.securityscorecards\.dev\/|\/workflows\/[^"'\s)]*\.svg/i;
+const BADGE_RE = /img\.shields\.io|shields\.io|badgen\.net|https?:\/\/[^"'\s)]*\/badge\/|badge\.svg|img\.badgesize|deepwiki\.com\/badge|trendshift\.io\/api\/badge|api\.securityscorecards\.dev\/|\/workflows\/[^"'\s)]*\.svg/i;
 export const isBadge = (src: string): boolean => BADGE_RE.test(src) || BADGE_HOST_ALLOWLIST.test(src);
 
 export interface ImageRef {
