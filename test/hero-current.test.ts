@@ -54,7 +54,7 @@ describe("visuals/hero-current", () => {
   });
 });
 
-describe("a hero needs no figurehead spec", () => {
+describe("a hero needs no spec", () => {
   it("passes a hero SVG with no spec beside it", async () => {
     const dir = plainRepo({ "README.md": HERO + "\n" + QUICK, "assets/readme/hero.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>', "examples/claim.pdf": "%PDF", LICENSE: "MIT License" });
     const ids = await idsOf(dir);
@@ -62,7 +62,7 @@ describe("a hero needs no figurehead spec", () => {
     expect(ids).not.toContain("visuals/spec-agrees");
   });
 
-  it("still passes a repository that keeps its figurehead hero and spec, as it is", async () => {
+  it("still passes a repository that keeps its hero and spec, as it is", async () => {
     const dir = repo(HERO + "\n" + QUICK);
     const ids = await idsOf(dir);
     for (const id of ["visuals/spec-beside", "visuals/spec-agrees", "visuals/hero-current", "visuals/images-exist"]) expect(ids).not.toContain(id);
