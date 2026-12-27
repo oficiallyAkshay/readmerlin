@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # A secrets scan over the whole history, separate from the test matrix.
+  # A secrets scan over the event's commits, separate from the test matrix.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # gitleaks scans the whole history, not the working tree.
+          # Full depth so gitleaks can read the commits of the event.
           fetch-depth: 0
           persist-credentials: false
       - name: secrets scan

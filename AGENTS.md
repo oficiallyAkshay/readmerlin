@@ -2,7 +2,7 @@
 
 Skill path: `skills/readmerlin/SKILL.md`. Install with the skills CLI or copy the folder.
 
-Reference: [CONTRIBUTING](.github/CONTRIBUTING.md) holds commands, settings, workflows and how the pieces fit. [docs/](docs/README.md) holds a guide per workflow and a reference page per command, read in full alongside this file.
+Reference: [CONTRIBUTING](.github/CONTRIBUTING.md) holds commands, settings, workflows and how the pieces fit. [docs/](docs/README.md) holds a guide per workflow and a reference page per command; open the page for the command or workflow you touch.
 
 Order of work: follow the numbered [Steps](skills/readmerlin/SKILL.md#steps) in SKILL.md.
 
@@ -14,4 +14,4 @@ The hero is a screenshot of the repo's live site: `readmerlin hero` captures it 
 
 Scope: build no skills-directory or Marketplace listing unless the maintainer reopens that item.
 
-Merges: the main ruleset requires the `ci` check and allows rebase merges only, so arm auto-merge with `gh pr merge --auto --rebase`.
+Merges: the required checks are listed in [CONTRIBUTING](.github/CONTRIBUTING.md#workflows), and the ruleset allows rebase merges only, so arm auto-merge with `gh pr merge --auto --rebase`.
