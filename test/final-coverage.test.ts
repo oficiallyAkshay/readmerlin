@@ -207,9 +207,9 @@ describe("context readers: a marketplace.json shaped as an array, non-object met
     const lines = installLines({}, { path: "p", name: "tidy", commands: [], agents: [], skills: [] }, [], { name: "my-market" });
     expect(lines).toContain("/plugin install tidy@my-market");
   });
-  it("gather treats a non-array compare repos or rows field as empty instead of throwing", async () => {
+  it("gather refuses a non-array compare repos field by name", async () => {
     const dir = bareRepo({ "readmerlin.json": JSON.stringify({ compare: { repos: "not-an-array", rows: 5 } }) });
-    expect((await gather(dir)).compare).toEqual({ repos: [], rows: [] });
+    await expect(gather(dir)).rejects.toThrow(/compare\.repos must be an array of strings/);
   });
 });
 

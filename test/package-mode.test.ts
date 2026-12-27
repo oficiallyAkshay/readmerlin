@@ -50,7 +50,7 @@ describe("package mode, shell commands", () => {
     expect((await shell(pkg(fence("npm install wandr", "wandr src")))).length).toBeGreaterThan(0);
   });
   it("is off unless the config value is exactly true", async () => {
-    const dir = pkg(fence("npm install wandr"), { files: { "readmerlin.json": JSON.stringify({ packageMode: "true" }) } });
+    const dir = pkg(fence("npm install wandr"), { files: { "readmerlin.json": JSON.stringify({ packageMode: false }) } });
     expect((await shell(dir)).length).toBeGreaterThan(0);
   });
   it.each([
