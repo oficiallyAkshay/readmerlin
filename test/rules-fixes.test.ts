@@ -173,6 +173,10 @@ describe("shape, prose and privacy", () => {
     expect(deny[0].message).not.toContain(word);
     expect((await of(dir, "privacy/personal-data-clear")).length).toBe(3);
   });
+  it("leaves a knip config alone at the root", async () => {
+    const dir = repo(HERO + "\n" + QUICK, { "knip.jsonc": "{}" });
+    expect(await ids(dir)).not.toContain("honesty/root-files");
+  });
   it("leaves .readmerlin and a gemspec alone at the root", async () => {
     const dir = repo(HERO + "\n" + QUICK, { ".readmerlin/denylist.sha256": "", "foo.gemspec": "" });
     expect(await ids(dir)).not.toContain("honesty/root-files");
