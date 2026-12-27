@@ -94,7 +94,7 @@ describe("runCheck", () => {
     process.chdir(dir);
     // runCheck's own update-notice call reads and writes the cache under this file's own temp
     // folder (set at the top), so this fetch answers a version older than any real release.
-    const noticeCache = join(tmpdir(), "readmerlin", "latest.json");
+    const noticeCache = join(process.env.XDG_CACHE_HOME!, "readmerlin", "latest.json");
     rmSync(noticeCache, { force: true });
     const fetchStub = vi.fn(async () => new Response(JSON.stringify({ version: "0.0.1" })));
     vi.stubGlobal("fetch", fetchStub);

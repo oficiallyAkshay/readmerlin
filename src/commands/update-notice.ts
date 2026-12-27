@@ -1,9 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { cacheFile } from "../cache.js";
 
 const LATEST = "https://raw.githubusercontent.com/oficiallyAkshay/readmerlin/main/package.json";
-const CACHE = join(tmpdir(), "readmerlin", "latest.json");
 const DAY = 24 * 3600 * 1000;
 const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
@@ -27,7 +25,6 @@ function cached(cache: string): string | undefined {
 
 function remember(cache: string, version: string): void {
   try {
-    mkdirSync(dirname(cache), { recursive: true });
     writeFileSync(cache, JSON.stringify({ version, at: Date.now() }));
   } catch {
     /* a cache that cannot be written only costs one lookup a run */
@@ -35,7 +32,7 @@ function remember(cache: string, version: string): void {
 }
 
 /** One line when the repo holds a newer version than this copy. Asks at most once a day, sends nothing, and never updates anything itself. */
-export async function updateNotice(current: string, fetchFn: typeof fetch = globalThis.fetch, cache = CACHE): Promise<string | undefined> {
+export async function updateNotice(current: string, fetchFn: typeof fetch = globalThis.fetch, cache = cacheFile("latest.json") ?? ""): Promise<string | undefined> {
   let latest = cached(cache);
   if (latest === undefined) {
     latest = "";
