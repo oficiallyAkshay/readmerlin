@@ -1,20 +1,15 @@
-import { CREDENTIAL_SOURCE } from "../credentials.js";
 import type { RepoContext } from "./types.js";
 
 // A value stays on its line: a multi-line description cannot open a heading or a list item of its own.
 const one = (v: string | number | undefined) => String(v ?? "").replace(/\s+/g, " ").trim();
 const line = (label: string, v: string | number | undefined) => (v === undefined || v === "" ? "" : `- ${label}: ${one(v)}\n`);
 
-// A value that looks like a credential is shown masked. The agent has the file if it needs the value.
-const SECRET_RE = new RegExp(`${CREDENTIAL_SOURCE}|([?&](?:token|key|api_key|apikey|secret|password)=)[^&\\s]+`, "gi");
-export const mask = (v: string): string => v.replace(SECRET_RE, (m, prefix) => (prefix ? `${prefix}<hidden>` : "<hidden>"));
-
 export const README_CAP = 60_000;
 
 // The fence is longer than any tilde run in the page, so a fence inside the README cannot close it.
 function readmeBlock(text: string): string {
   const cut = text.length > README_CAP;
-  const body = mask(cut ? text.slice(0, README_CAP) : text);
+  const body = cut ? text.slice(0, README_CAP) : text;
   const longest = Math.max(0, ...[...body.matchAll(/^ {0,3}(~+)/gm)].map((m) => m[1].length));
   const fence = "~".repeat(Math.max(4, longest + 1));
   const note = cut ? `\nThe page runs past ${README_CAP} characters. Read README.md for the rest.\n` : "";
@@ -47,7 +42,7 @@ export function toMarkdown(c: RepoContext): string {
   }
   if (c.mcp.length) {
     s += `## MCP servers\n\n`;
-    for (const f of c.mcp) for (const sv of f.servers) s += `- ${sv.name} (${f.path}): ${mask(one(sv.url ?? [sv.command, ...(sv.args ?? [])].filter(Boolean).join(" ")))}\n`;
+    for (const f of c.mcp) for (const sv of f.servers) s += `- ${sv.name} (${f.path}): ${one(sv.url ?? [sv.command, ...(sv.args ?? [])].filter(Boolean).join(" "))}\n`;
     s += "\n";
   }
   if (c.commands.length) {
